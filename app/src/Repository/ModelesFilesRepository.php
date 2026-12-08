@@ -18,21 +18,16 @@ class ModelesFilesRepository extends ServiceEntityRepository
     }
 
     /**
-     * Récupère en UNE SEULE requête les fichiers de tous les modèles,
-     * regroupés par modèle : [modeles_id => [['filename_disk' => ...], ...]].
-     *
-     * Remplace les findBy() + find() faits en boucle (problème N+1).
+     * Fichiers de tous les modèles en une seule requête, regroupés par modeles_id.
      */
     public function findFilesGroupedByModele(): array
     {
         $rows = $this->createQueryBuilder('mf')
             ->select('mf.modeles_id')
-            // addSelect : on récupère aussi le nom du fichier image dans la même requête
             ->addSelect('f.filename_disk')
-            // Pas de relation Doctrine entre les deux entités : on joint sur l'égalité des identifiants
+            // Pas de relation Doctrine entre les entités : jointure sur les identifiants
             ->join(DirectusFiles::class, 'f', 'WITH', 'f.id = mf.directus_files_id')
-            // Ordre des photos = ordre des id. L'id est un nombre stocké en texte :
-            // trier d'abord par longueur évite que "10" passe avant "9".
+            // id numérique stocké en texte : tri par longueur pour que "10" passe après "9"
             ->orderBy('LENGTH(mf.id)')
             ->addOrderBy('mf.id')
             ->getQuery()

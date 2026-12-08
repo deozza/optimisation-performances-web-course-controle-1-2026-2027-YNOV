@@ -13,7 +13,6 @@ final class CarouselController extends AbstractController
     #[Route('/carousel', name: 'app_carousel')]
     public function index(GalaxyRepository $galaxyRepository, ModelesFilesRepository $modelesFilesRepository): Response
     {
-        // 2 requêtes au total : les guitares, puis tous leurs fichiers d'un coup (JOIN)
         $galaxies = $galaxyRepository->findAll();
         $filesByModele = $modelesFilesRepository->findFilesGroupedByModele();
         $carousel = [];
@@ -22,9 +21,8 @@ final class CarouselController extends AbstractController
             $carousel[] = [
                 'title' => $galaxy->getTitle(),
                 'description' => $galaxy->getDescription(),
-                // Texte brut pour l'attribut alt des images : sans balises HTML ni entités (&nbsp;, &eacute;…)
+                // Titre sans HTML ni entités, pour l'attribut alt
                 'alt' => trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($galaxy->getTitle()), ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
-                // Plus de requête dans la boucle : on pioche dans le tableau déjà chargé
                 'files' => $filesByModele[$galaxy->getModele()] ?? [],
             ];
         }
