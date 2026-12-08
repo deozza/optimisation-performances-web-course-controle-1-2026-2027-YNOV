@@ -295,6 +295,35 @@ Le contrôleur `src/Controller/CarouselController.php` récupère la liste des �
 
 La solution est d'écrire une seule requête avec le QueryBuilder de Doctrine : les tables sont reliées par des `JOIN`, et `addSelect` demande à Doctrine de renvoyer aussi les données des tables jointes. On passe de 164 requêtes à une seule, quel que soit le nombre de guitares affichées.
 
+**Mise en œuvre :**
+
+- `src/Repository/ModelesFilesRepository.php` : nouvelle méthode `findFilesGroupedByModele()`. Une seule requête relie `modeles_files` à `directus_files` avec un `JOIN`, et `addSelect` récupère le nom du fichier image (`filename_disk`) dans la même requête. Les entités n'ont pas de relation Doctrine entre elles (les identifiants sont de simples chaînes de caractères) : la jointure se fait donc avec `JOIN ... WITH f.id = mf.directus_files_id`. Le résultat est ensuite regroupé en PHP par modèle.
+- `src/Controller/CarouselController.php` : la boucle ne fait plus aucune requête, elle pioche dans le tableau déjà chargé. La requête sur la table `modeles` est supprimée : elle ne servait qu'à relire l'identifiant du modèle, déjà présent dans `galaxy.modele`. Les repositories devenus inutiles sont retirés.
+
+```sql
+SELECT m0_.modeles_id, d1_.filename_disk
+FROM modeles_files m0_
+INNER JOIN directus_files d1_ ON (d1_.id = m0_.directus_files_id)
+ORDER BY LENGTH(m0_.id) ASC, m0_.id ASC
+```
+
+La liste des guitares reste chargée par `findAll()`, sans tri : la requête d'origine n'en avait pas non plus, et l'ordre affiché est celui du stockage en base, qu'aucune colonne ne permet de reproduire. La conserver garantit que la page reste identique (même ordre, même première image, donc un LCP comparable). On obtient donc **2 requêtes** au lieu d'une seule. Le tri des photos reproduit l'ordre d'origine : l'`id` de `modeles_files` est un nombre stocké en texte, et trier d'abord par longueur évite que « 10 » passe avant « 9 ».
+
+**Vérification :** le HTML de la page a été comparé avant et après la modification (`diff`) : il est strictement identique.
+
+**Résultat (Profiler Symfony) :**
+
+| Mesure | Avant | Après |
+| ------ | ----- | ----- |
+| Requêtes SQL | 164 | **2** |
+| Temps total des requêtes SQL | 166,87 ms | **4,76 ms** |
+
+![Profiler Symfony après correction : 2 requêtes](assets/rendu/apres-profiler-doctrine.png)
+
+Le temps SQL varie légèrement d'un chargement à l'autre (entre 4,76 et 7,25 ms sur les mesures effectuées), mais reste environ 25 fois plus bas qu'avant.
+
+Le nombre de requêtes ne dépend plus du nombre de guitares ni du nombre de photos : avec 1 000 guitares, la page ferait toujours 2 requêtes.
+
 ### Solution 4 : renseigner les informations lues par les moteurs de recherche (SEO)
 
 La page doit décrire son contenu, les guitares Boissières, aux moteurs de recherche :
