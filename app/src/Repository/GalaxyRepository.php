@@ -16,28 +16,23 @@ class GalaxyRepository extends ServiceEntityRepository
         parent::__construct($registry, Galaxy::class);
     }
 
-    //    /**
-    //     * @return Galaxy[] Returns an array of Galaxy objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('g.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    /**
+     * Recupere tout ce qu'il faut pour le carousel en une seule requete
+     * (avant : 1 requete par galaxy + 1 par modele + 1 par fichier)
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findCarouselRows(): array
+    {
+        $sql = "
+            SELECT g.id AS galaxy_id, g.title, g.description,
+                   f.filename_disk, f.width, f.height
+            FROM galaxy g
+            INNER JOIN modeles_files mf ON mf.modeles_id = g.modele
+            INNER JOIN directus_files f ON f.id = mf.directus_files_id
+            ORDER BY g.sort ASC, CAST(mf.id AS INTEGER) ASC
+        ";
 
-    //    public function findOneBySomeField($value): ?Galaxy
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+        return $this->getEntityManager()->getConnection()->fetchAllAssociative($sql);
+    }
 }
