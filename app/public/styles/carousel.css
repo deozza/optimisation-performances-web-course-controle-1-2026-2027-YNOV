@@ -1,0 +1,15 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #24211e; }
+.gallery { width: min(92%, 72rem); margin: 2rem auto; }
+.gallery-intro { text-align: center; margin-bottom: 3rem; }
+.gallery-intro h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+.gallery-intro p { font-size: 1.25rem; }
+.guitar { display: grid; align-items: center; gap: 1.5rem; margin-bottom: 3rem; }
+.guitar-copy { min-width: 0; overflow-wrap: anywhere; }
+.guitar h2 { font-size: clamp(1.5rem, 4vw, 2.25rem); line-height: 1.15; text-align: center; text-transform: uppercase; }
+.cover { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.thumbnails { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .75rem; }
+.thumbnails img { object-fit: cover; }
+@media (min-width: 48rem) {
+    .guitar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4%; }
+}

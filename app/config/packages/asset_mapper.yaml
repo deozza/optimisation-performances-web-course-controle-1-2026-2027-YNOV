@@ -3,6 +3,8 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # Source photos are build inputs, not public assets of the gallery.
+        excluded_patterns: ['*/assets/img/*']
         missing_import_mode: strict
 
 when@prod:

@@ -75,16 +75,22 @@
         "symfony/polyfill-php82": "*"
     },
     "scripts": {
+        "carousel:images": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/build-carousel-images.php"
+        ],
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd",
             "importmap:install": "symfony-cmd"
         },
         "post-install-cmd": [
-            "@auto-scripts"
+            "@auto-scripts",
+            "@carousel:images"
         ],
         "post-update-cmd": [
-            "@auto-scripts"
+            "@auto-scripts",
+            "@carousel:images"
         ]
     },
     "conflict": {
