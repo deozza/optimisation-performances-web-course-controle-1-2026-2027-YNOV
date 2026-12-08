@@ -58,9 +58,9 @@ Le serveur répond vite (TTFB ~45 ms en local) parce que la base est petite et e
 
 ### 4.1 Images redimensionnées et converties en WebP (H1, H7)
 
-J'ai créé une commande Symfony, `app:images:optimize` (`src/Command/OptimizeImagesCommand.php`), qui utilise GD pour générer 3 versions de chaque photo :
+J'ai créé une commande Symfony, `app:images:optimize` (`src/Command/OptimizeImagesCommand.php`), qui utilise GD pour générer 4 versions de chaque photo :
 
-- `{uuid}-640.webp` et `{uuid}-1280.webp` pour l'image principale (la plus grande pour les écrans retina) ;
+- `{uuid}-320.webp`, `{uuid}-640.webp` et `{uuid}-1280.webp` pour l'image principale (320 px pour les mobiles, 1280 px pour les écrans retina) ;
 - `{uuid}-thumb.webp`, 112 px de haut (2 × 56 px affichés), pour les miniatures.
 
 La commande applique aussi l'orientation EXIF, pour que les photos de téléphone ne s'affichent pas couchées.
@@ -69,14 +69,14 @@ Les originaux sont déplacés dans `media/originals/`, hors de l'asset mapper : 
 
 Pour faire tourner la commande, j'ai modifié le `Dockerfile` : GD est maintenant compilé avec le support WebP et JPEG, et j'ai ajouté l'extension `exif`.
 
-**Résultat : 918 Mo → 18 Mo sur le disque.**
+**Résultat : 918 Mo → 21 Mo sur le disque.**
 
 ### 4.2 Chargement intelligent des images (H2, H6)
 
 - `srcset` + `sizes` : le navigateur choisit lui-même la taille adaptée à l'écran.
 - `loading="lazy"` sur toutes les images sauf la première : elles ne sont téléchargées qu'à l'approche du scroll.
 - `fetchpriority="high"` sur la première image, qui est l'élément LCP : elle est téléchargée en priorité.
-- `decoding="async"`, attributs `width`/`height` (CLS), `alt` (accessibilité et SEO).
+- `decoding="async"`, attributs `width`/`height` avec les vraies dimensions des miniatures (pas de décalage de mise en page), et un `alt` en texte brut (accessibilité et SEO).
 - Ajout de `<meta name="viewport">`, de `lang="fr"` et d'un vrai `<title>`.
 - CSS Tailwind recompilé avec `--minify` : 12,7 Ko → 6,9 Ko.
 
@@ -112,29 +112,38 @@ docker compose exec optimization-php bin/console doctrine:migrations:migrate
 docker compose exec optimization-php bin/console tailwind:build --minify
 # en production : APP_ENV=prod, APP_DEBUG=0, puis
 docker compose exec optimization-php bin/console asset-map:compile
+# tests (voir l'en-tête du fichier de test pour préparer la base de test)
+docker compose exec optimization-php php bin/phpunit
 ```
 
 ## 5. Conclusion
 
 ### Nouvelles mesures
 
-| Mesure | Avant | Après (prod, mobile) | Après (prod, desktop) |
+| Mesure | Avant (mobile) | Après (prod, mobile) | Après (prod, desktop) |
 |---|---|---|---|
 | Score Lighthouse | 73 | **100** | **100** |
-| LCP | 207,7 s | **1,6 s** | **0,4 s** |
+| LCP | 207,7 s | **1,3 s** | **0,4 s** |
 | FCP | 1,7 s | 1,1 s | 0,3 s |
 | Speed Index | 2,7 s | 1,1 s | 0,3 s |
 | TBT | 100 ms | 0 ms | 0 ms |
 | CLS | 0,022 | 0,02 | 0,008 |
-| Poids au chargement | 737 Mo | **299 Ko** | 299 Ko |
-| Poids si on scrolle toute la page | 737 Mo | 853 Ko | 853 Ko |
+| Poids au chargement | 737 Mo | **192 Ko** | 300 Ko |
+| Poids si on scrolle toute la page | 737 Mo | 458 Ko | 853 Ko |
 | Requêtes HTTP au chargement | 125 | 44 | 44 |
-| Requêtes SQL | 164 | **1** (cache vide) / **0** (cache plein) | |
-| TTFB (local) | ~45 ms | ~10 ms | |
+| Requêtes SQL | 164 | **1** (cache vide) / **0** (cache plein) | 1 / 0 |
+| TTFB (local) | ~45 ms | ~10 ms | ~10 ms |
 
-À environnement égal (mode dev, avec la barre du profiler), le score passe déjà de 73 à 96 et le LCP de 207 s à 2,4 s. Le passage en `APP_ENV=prod` apporte le reste.
+À environnement égal (mode dev, avec la barre du profiler), le score passe déjà de 73 à 95 et le LCP de 207 s à 1,9 s. Le passage en `APP_ENV=prod` apporte le reste.
 
-La page est environ **2 500 fois plus légère** au chargement et passe largement sous le seuil « bon » des Core Web Vitals (LCP < 2,5 s).
+La page est environ **3 800 fois plus légère** au chargement sur mobile, et toutes les Core Web Vitals sont dans la zone « bon » (LCP < 2,5 s, CLS < 0,1, TBT ≈ 0).
+
+Les rapports Lighthouse complets sont dans `docs/lighthouse/` : `avant-mobile.html`, `apres-prod-mobile.html` et `apres-prod-desktop.html`.
+
+### Vérification du rendu et tests
+
+- J'ai comparé le HTML avant et après : chaque galaxie affiche exactement les mêmes photos, dans le même ordre.
+- J'ai ajouté un test fonctionnel PHPUnit (`tests/Controller/CarouselControllerTest.php`, 2 tests, 613 assertions). Il vérifie qu'il y a 1 seule requête SQL avec le cache vide et 0 avec le cache plein, que seules des images `.webp` optimisées sont servies, que la 1re image est en `fetchpriority="high"` et les autres en `loading="lazy"`, et que chaque image a un `alt`, une largeur et une hauteur. Si quelqu'un réintroduit un N+1 ou une image originale, le test échoue.
 
 ### Pistes pour aller plus loin
 

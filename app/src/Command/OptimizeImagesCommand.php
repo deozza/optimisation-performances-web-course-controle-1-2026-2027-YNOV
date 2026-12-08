@@ -13,7 +13,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Génère des versions WebP redimensionnées des photos originales.
  *
- * media/originals/{uuid}.JPG  ->  assets/img/opt/{uuid}-640.webp
+ * media/originals/{uuid}.JPG  ->  assets/img/opt/{uuid}-320.webp
+ *                                 assets/img/opt/{uuid}-640.webp
  *                                 assets/img/opt/{uuid}-1280.webp
  *                                 assets/img/opt/{uuid}-thumb.webp
  */
@@ -21,7 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class OptimizeImagesCommand extends Command
 {
     /** Largeurs générées pour l'image principale (utilisées dans le srcset). */
-    public const WIDTHS = [640, 1280];
+    public const WIDTHS = [320, 640, 1280];
 
     /** Hauteur des miniatures (2x les 56px affichés, pour les écrans retina). */
     public const THUMB_HEIGHT = 112;
@@ -55,8 +56,10 @@ final class OptimizeImagesCommand extends Command
         foreach ($files as $path) {
             $name = pathinfo($path, PATHINFO_FILENAME);
             $thumbPath = sprintf('%s/%s-thumb.webp', $this->targetDir, $name);
+            $targets = array_map(fn (int $w) => sprintf('%s/%s-%d.webp', $this->targetDir, $name, $w), self::WIDTHS);
+            $targets[] = $thumbPath;
 
-            if (!$input->getOption('force') && file_exists($thumbPath)) {
+            if (!$input->getOption('force') && [] === array_filter($targets, fn (string $t) => !file_exists($t))) {
                 $io->progressAdvance();
                 continue;
             }
@@ -74,7 +77,6 @@ final class OptimizeImagesCommand extends Command
             $thumbWidth = (int) round(imagesx($image) * self::THUMB_HEIGHT / imagesy($image));
             $this->save($this->resizeToWidth($image, $thumbWidth), $thumbPath);
 
-            imagedestroy($image);
             $io->progressAdvance();
         }
 
@@ -114,6 +116,5 @@ final class OptimizeImagesCommand extends Command
     private function save(\GdImage $image, string $path): void
     {
         imagewebp($image, $path, self::QUALITY);
-        imagedestroy($image);
     }
 }
