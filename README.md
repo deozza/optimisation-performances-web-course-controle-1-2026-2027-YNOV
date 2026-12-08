@@ -63,20 +63,32 @@ cd optimization-php
 
 # Step 2 : initialize the docker containers
 
+cp app/.env.dist app/.env
+
 docker compose up -d --build
 
-docker compose exec optimization-php composer install
+docker compose exec optimization-php composer install --no-dev --optimize-autoloader
 
 # Step 3 : initialize the database
 
-docker compose exec optimization-php bin/console d:d:c
+docker compose exec optimization-php php bin/console d:d:c
 
 psql postgres://postgres:password@localhost/guitareboissieres -f app/var/db.sql
 
-# Step 4 : start the web server
+# Step 4 : build the pictures and assets (to run again after each deployment)
 
-docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/
+docker compose exec optimization-php php bin/console app:images:optimize
+
+docker compose exec optimization-php php bin/console tailwind:build --minify
+
+docker compose exec optimization-php php bin/console asset-map:compile
+
+docker compose exec optimization-php php bin/console cache:clear
+
+docker compose exec optimization-php chown -R www-data:www-data var
 ```
+
+The web server (Apache) is started by the container. To work in development mode, start it with `APP_ENV=dev docker compose up -d`, then install the development dependencies (`docker compose exec optimization-php composer install`) and delete `app/public/assets`.
 
 Your application should now be live at `http://127.0.0.1:8888/carousel`
 

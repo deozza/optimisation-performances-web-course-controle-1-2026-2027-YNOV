@@ -3,6 +3,9 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # Original pictures are only sources for app:images:optimize, never served.
+        excluded_patterns:
+            - '*/assets/img/**'
         missing_import_mode: strict
 
 when@prod:
