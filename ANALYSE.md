@@ -212,7 +212,7 @@ Cette note est cependant à nuancer, car deux des problèmes relevés sont liés
 
 La note SEO réelle en production serait donc meilleure que 36, mais le titre, la description et les attributs `alt` restent à corriger.
 
-#### Hypothèse 4 : confirmée
+#### Hypothèse 4 : confirmée sur le constat, impact négligeable
 
 La liste des index de la base (`pg_indexes`) montre que seules les **clés primaires** sont indexées : la colonne `modeles_files.modeles_id` n'a pas d'index.
 
@@ -323,22 +323,13 @@ Dans Symfony, le titre se définit dans le bloc `{% block title %}` du template 
 
 Les points SEO encore perdus correspondent aux deux problèmes liés au mode développement de Symfony (en-tête `noindex` et liens de la barre de débogage), qui disparaissent en production. La note de performance (47 au lieu de 42) n'est pas significative : cette correction ne touche pas aux images, et la note varie d'un audit à l'autre.
 
-### Solution 5 : ajouter un index sur `modeles_files.modeles_id` avec une migration
+### Solution 5 (écartée) : un index sur `modeles_files.modeles_id`
 
-L'index se déclare sur l'entité `ModelesFiles`, avec l'attribut Doctrine `#[ORM\Index]` sur la colonne `modeles_id`. Une **migration** Doctrine est ensuite générée (`php bin/console make:migration`) puis exécutée (`php bin/console doctrine:migrations:migrate`) : elle contient la commande SQL `CREATE INDEX` qui crée l'index dans la base.
+**Ce qui a été testé :** l'index a été déclaré sur l'entité `ModelesFiles` avec l'attribut Doctrine `#[ORM\Index(columns: ['modeles_id'])]`. Une migration a ensuite été générée (`php bin/console make:migration`) puis exécutée (`php bin/console doctrine:migrations:migrate`). Elle contient `CREATE INDEX idx_modeles_files_modeles_id ON modeles_files (modeles_id)`.
 
-Passer par une migration plutôt que de créer l'index à la main dans la base permet de garder la modification dans le code : elle est versionnée avec Git et sera appliquée de la même façon sur le serveur de production.
+Passer par une migration plutôt que de créer l'index à la main garde la modification dans le code : elle est versionnée avec Git et serait appliquée de la même façon en production. À la relecture, la méthode `down()` générée contenait aussi `CREATE SCHEMA public` (bug connu de Doctrine avec PostgreSQL), qui aurait fait échouer l'annulation de la migration : une migration générée doit toujours être relue.
 
-Une fois l'index créé, `EXPLAIN ANALYZE` doit montrer que PostgreSQL utilise l'index (`Index Scan`) au lieu de parcourir toute la table (`Seq Scan`). Avec seulement 164 lignes, PostgreSQL peut toutefois continuer à préférer le parcours complet, plus rapide sur une si petite table : l'index devient utile quand le catalogue grandit.
-
-**Mise en œuvre :**
-
-- `src/Entity/ModelesFiles.php` : ajout de `#[ORM\Index(name: 'idx_modeles_files_modeles_id', columns: ['modeles_id'])]` ;
-- `migrations/Version20261208095530.php` : migration générée par `make:migration`, qui exécute `CREATE INDEX idx_modeles_files_modeles_id ON modeles_files (modeles_id)`. La méthode `down()` générée contenait aussi `CREATE SCHEMA public` (bug connu de Doctrine avec PostgreSQL), qui aurait fait échouer une annulation de la migration : cette ligne a été retirée.
-
-**Résultat :**
-
-L'index existe bien dans la base :
+**Mesure après création de l'index :**
 
 ```
           indexname           |                                          indexdef
@@ -347,7 +338,7 @@ L'index existe bien dans la base :
  idx_modeles_files_modeles_id | CREATE INDEX idx_modeles_files_modeles_id ON public.modeles_files USING btree (modeles_id)
 ```
 
-Comme prévu, sur 164 lignes, PostgreSQL **continue de choisir le parcours complet** : son estimation du coût est plus basse (5,05 contre 7,29 avec l'index), car toute la table tient dans 3 pages mémoire.
+L'index existe, mais sur 164 lignes, PostgreSQL **continue de choisir le parcours complet** de la table : son estimation du coût est plus basse (5,05 contre 7,29 avec l'index), car toute la table tient dans 3 pages mémoire.
 
 ```
 Seq Scan on modeles_files  (cost=0.00..5.05 rows=7 width=77) (actual time=0.017..0.020 rows=7.00 loops=1)
@@ -356,7 +347,7 @@ Seq Scan on modeles_files  (cost=0.00..5.05 rows=7 width=77) (actual time=0.017.
 Execution Time: 0.028 ms
 ```
 
-Pour vérifier que l'index est utilisable, le parcours complet peut être désactivé temporairement (`SET enable_seqscan = off`) : PostgreSQL passe alors par l'index.
+En désactivant temporairement le parcours complet (`SET enable_seqscan = off`), PostgreSQL passe par l'index, ce qui montre qu'il est utilisable, mais pas plus rapide :
 
 ```
 Bitmap Heap Scan on modeles_files  (cost=4.20..7.29 rows=7 width=77) (actual time=0.057..0.058 rows=7.00 loops=1)
@@ -366,7 +357,9 @@ Bitmap Heap Scan on modeles_files  (cost=4.20..7.29 rows=7 width=77) (actual tim
 Execution Time: 0.073 ms
 ```
 
-Le gain est donc **nul aujourd'hui**, mais l'index est en place : PostgreSQL l'utilisera automatiquement dès que la table sera assez grande pour qu'un parcours complet devienne plus coûteux. Cette correction est une précaution pour la montée en charge, pas une source de gain immédiat.
+**Décision : l'index n'est pas conservé.** Le gain mesuré est nul, et un index a un coût : il occupe de la place et doit être mis à jour à chaque écriture dans la table. De plus, après la correction du N+1 (solution 3), la page lit toutes les lignes de `modeles_files` en une seule requête : un parcours complet est alors la bonne stratégie, avec ou sans index. Ajouter une optimisation sans gain mesurable serait de la suroptimisation. La migration a donc été annulée (`doctrine:migrations:migrate prev`) et le commit correspondant annulé avec `git revert`, ce qui garde la trace de l'essai dans l'historique.
+
+L'hypothèse 4 est donc vraie sur le constat (il n'y a pas d'index), mais **sans impact sur les performances actuelles**. L'index reste une piste si le catalogue grandit fortement (voir les pistes d'amélioration futures).
 
 ## 5. Conclusion
 
@@ -388,3 +381,5 @@ Le gain est donc **nul aujourd'hui**, mais l'index est en place : PostgreSQL l'u
 ### Pistes d'amélioration futures
 
 <!-- Ce qui pourrait encore être fait (hors code, infrastructure, etc.) -->
+
+- Index sur `modeles_files.modeles_id` : à ajouter si le catalogue dépasse quelques milliers de lignes et si `EXPLAIN ANALYZE` montre un gain (voir solution 5).
