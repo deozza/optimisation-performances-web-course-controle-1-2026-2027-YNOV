@@ -250,13 +250,42 @@ Au total, 120 images sur 121 sont chargées en différé.
 
 **Résultat :**
 
-À l'ouverture de la page, sans défilement, **une seule image du carousel est téléchargée** au lieu de 121 : la première image principale. Les autres ne sont chargées que lorsque l'utilisateur fait défiler la page jusqu'à elles.
+À l'ouverture de la page, sans défilement, **seules les images visibles à l'écran sont téléchargées** : de 1 à 8 images selon la taille de la fenêtre, au lieu de 121. Les autres ne sont chargées que lorsque l'utilisateur fait défiler la page jusqu'à elles.
 
-![Onglet Réseau après lazy loading : une seule image téléchargée](assets/rendu/apres-lazy-reseau-images.png)
+![Onglet Réseau après lazy loading : seule la première image est téléchargée](assets/rendu/apres-lazy-reseau-images.png)
 
-La note de performance Lighthouse (mobile) passe de **42 à 71**.
+Mesure locale (Firefox, navigation privée, cache désactivé, fenêtre affichant 8 images) :
 
-![Lighthouse après lazy loading](assets/rendu/apres-lazy-lighthouse-notes.png)
+| Mesure | Avant | Après lazy loading |
+| ------ | ----- | ------------------ |
+| Images téléchargées à l'ouverture | 121 | **8** |
+| Poids transféré | 736,83 Mo | **51,42 Mo** |
+| Événement `load` | 16,84 s | **1,66 s** |
+| `DOMContentLoaded` | 983 ms | 1,21 s |
+| Image la plus lente | 15,58 s | **2,88 s** (13,96 Mo) |
+
+![Onglet Réseau après lazy loading, sans cache](assets/rendu/apres-lazy-reseau-sans-cache.png)
+
+L'événement `load` passe de 16,84 s à 1,66 s, car le navigateur n'attend plus les images différées pour le déclencher. Le `DOMContentLoaded` varie peu : il ne dépend que du HTML, qui n'a pas changé de manière significative. Les 8 images visibles pèsent encore 51 Mo à elles seules, dont une de près de 14 Mo.
+
+Lighthouse (mobile, 4G simulée) :
+
+| Métrique | Avant | Après lazy loading |
+| -------- | ----- | ------------------ |
+| Note Performance | 42 | **71** |
+| LCP | 187,5 s | **12,2 s** |
+| FCP | 2,5 s | 2,7 s |
+| TBT | 1 280 ms | **60 ms** |
+| CLS | 0,005 | 0 |
+| Speed Index | 6,0 s | **2,7 s** |
+
+![Lighthouse après lazy loading : notes](assets/rendu/apres-lazy-lighthouse-notes.png)
+
+![Lighthouse après lazy loading : métriques](assets/rendu/apres-lazy-lighthouse-metriques.png)
+
+Le LCP passe de 187,5 s à 12,2 s : la première image n'est plus en concurrence avec les 120 autres pour la bande passante, et elle est téléchargée en priorité (`fetchpriority="high"`). Le TBT chute aussi (de 1 280 ms à 60 ms), ce qui confirme qu'une grande partie du travail du navigateur servait à traiter les images. Le FCP ne change pas, ce qui est attendu : il correspond à l'affichage du premier texte, qui ne dépend pas des images.
+
+Le LCP reste toutefois **largement au-dessus du seuil de 2,5 s**, car la première image pèse toujours plusieurs Mo.
 
 Le lazy loading ne réduit pas le poids de chaque image : un visiteur qui fait défiler toute la page télécharge toujours les mêmes fichiers de plusieurs Mo. C'est l'objet de la solution 1 (réduire la taille des images).
 
