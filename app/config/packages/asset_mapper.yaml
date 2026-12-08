@@ -3,6 +3,11 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # assets/img holds the 918 MB of original camera photos: they are only the source of
+        # `bin/console app:images:optimize` (which writes web-sized copies to public/media).
+        # Mapping them made the asset mapper hash all of them and copy them on asset-map:compile.
+        excluded_patterns:
+            - '*/assets/img/*'
         missing_import_mode: strict
 
 when@prod:

@@ -3,3 +3,8 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+###> symfonycasts/tailwind-bundle ###
+# the Tailwind CLI binary downloaded by tailwind:build (the built CSS itself is versioned)
+/var/tailwind/v*/
+###< symfonycasts/tailwind-bundle ###

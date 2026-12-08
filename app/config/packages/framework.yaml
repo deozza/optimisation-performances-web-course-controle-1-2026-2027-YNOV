@@ -8,6 +8,16 @@ framework:
     #esi: true
     #fragments: true
 
+when@prod:
+    framework:
+        # Symfony's reverse proxy: pages sent with "Cache-Control: public, s-maxage=..." (like
+        # /carousel) are served from var/cache/prod/http_cache, without running the controller
+        # nor querying PostgreSQL, until they expire.
+        http_cache: true
+        # Explicit reminder: in debug mode Symfony sends "X-Robots-Tag: noindex", which asks
+        # Google to remove the page from its index. This must never happen in production.
+        disallow_search_engine_index: false
+
 when@test:
     framework:
         test: true

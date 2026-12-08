@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarouselController!{% endblock %}
+{% block title %}Galaxie Boissières – les guitares Boissières qui ont changé d'orbite{% endblock %}
+{% block description %}Bienvenue dans la Galaxie Boissières : découvrez les guitares Boissières (Saturne, Mars, Vénus…) qui ont trouvé leur musicien.{% endblock %}
 
 {% block body %}
 
@@ -10,21 +11,34 @@
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
 	{% for item in carousel %}
-	<section class="flex flex-row items-center justify-between w-full">
-		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
+	{# Only the first guitar is visible when the page opens: its photo is the LCP element and gets
+	   the download priority, every other photo is only downloaded when the visitor scrolls to it. #}
+	{% set above_the_fold = loop.first %}
+	<section class="flex flex-col md:flex-row items-center justify-between w-full gap-6">
+		<div class="flex flex-col items-center justify-center space-y-6 w-full md:w-5/12">
 			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
 			{{item.description | raw}}
 		</div>
-		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
-			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+		<div class="flex flex-col items-center justify-center w-full md:w-5/12 space-y-6">
+			{% set main = item.files is not empty ? responsive_image(item.files|first, [640, 800, 1024, 1600]) : null %}
+			{% if main %}
+				<img src="{{ main.src }}" srcset="{{ main.srcset }}" sizes="(min-width: 768px) 38vw, 92vw"
+					width="{{ main.width }}" height="{{ main.height }}" alt="{{ item.alt }}"
+					class="w-full h-80 md:h-[640px] object-cover" decoding="async"
+					{% if above_the_fold %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+			{% endif %}
 
-			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
+			<div class="flex flex-row items-center justify-center space-x-6 w-full">
+				{% for file in item.files|slice(1) %}
+					{# thumbnails are ~40-60 px wide: 120 px is enough, 240 px for high density screens #}
+					{% set thumb = responsive_image(file, [120, 240]) %}
+					{% if thumb %}
+						<img src="{{ thumb.src }}" srcset="{{ thumb.srcset }}" sizes="64px"
+							width="{{ thumb.width }}" height="{{ thumb.height }}"
+							alt="{{ item.alt }} – photo {{ loop.index + 1 }}"
+							class="w-full min-w-0 h-14 object-cover" loading="lazy" decoding="async">
+					{% endif %}
+				{% endfor %}
 			</div>
 		</div>
 	</section>
