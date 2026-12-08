@@ -3,3 +3,9 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+###> performance: generated image variants (bin/console app:images:optimize) ###
+/public/media/
+/var/media/
+/var/tailwind/v*/
+###< performance ###

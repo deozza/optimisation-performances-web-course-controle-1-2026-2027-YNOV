@@ -73,6 +73,17 @@ docker compose exec optimization-php bin/console d:d:c
 
 psql postgres://postgres:password@localhost/guitareboissieres -f app/var/db.sql
 
+# Step 3 bis : performance optimizations (see ANALYSE.md)
+
+# add the indexes used by the /carousel page
+docker compose exec optimization-php bin/console doctrine:migrations:migrate -n
+
+# generate the optimized WebP images (public/media/) — takes a few minutes, incremental
+docker compose exec optimization-php bin/console app:images:optimize
+
+# rebuild the minified Tailwind CSS
+docker compose exec optimization-php bin/console tailwind:build --minify
+
 # Step 4 : start the web server
 
 docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/
