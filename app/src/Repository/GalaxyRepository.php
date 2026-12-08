@@ -16,28 +16,24 @@ class GalaxyRepository extends ServiceEntityRepository
         parent::__construct($registry, Galaxy::class);
     }
 
-    //    /**
-    //     * @return Galaxy[] Returns an array of Galaxy objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('g.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?Galaxy
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    /**
+     * Récupère en UNE seule requête les galaxies et les fichiers de leur modèle
+     * (remplace les 1 + N + N + M requêtes faites auparavant dans le contrôleur).
+     *
+     * - galaxies triées par "sort" (ordre d'affichage défini dans le back-office)
+     * - fichiers dans leur ordre d'insertion (ctid), comme l'ancien findBy() sans ORDER BY,
+     *   pour garder la même photo principale
+     *
+     * @return array<int, array{id: string, title: string, description: string, filename: string}>
+     */
+    public function findCarouselRows(): array
+    {
+        return $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT g.id, g.title, g.description, f.filename_disk AS filename
+             FROM galaxy g
+             JOIN modeles_files mf ON mf.modeles_id = g.modele
+             JOIN directus_files f ON f.id = mf.directus_files_id
+             ORDER BY g.sort, mf.ctid'
+        );
+    }
 }

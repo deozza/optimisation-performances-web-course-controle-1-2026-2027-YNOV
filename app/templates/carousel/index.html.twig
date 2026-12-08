@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarouselController!{% endblock %}
+{% block title %}Galaxie Boissières{% endblock %}
 
 {% block body %}
 
@@ -10,21 +10,37 @@
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
 	{% for item in carousel %}
+	{# Seule la première image est visible au chargement : elle est prioritaire, les autres sont chargées au scroll #}
+	{% set isFirst = loop.first %}
 	<section class="flex flex-row items-center justify-between w-full">
 		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
 			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
 			{{item.description | raw}}
 		</div>
 		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
-			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+
+			{% set main = 'img/opt/' ~ item.files[0].name %}
+			<img
+				src="{{ asset(main ~ '-640.webp') }}"
+				srcset="{{ asset(main ~ '-320.webp') }} 320w, {{ asset(main ~ '-640.webp') }} 640w, {{ asset(main ~ '-1280.webp') }} 1280w"
+				sizes="40vw"
+				width="640" height="640"
+				alt="{{ item.alt }}"
+				class="w-full h-[640px] object-cover"
+				{% if isFirst %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+				decoding="async"
+			>
 
 			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
+				{% for file in item.files|slice(1) %}
+					<img
+						src="{{ asset('img/opt/' ~ file.name ~ '-thumb.webp') }}"
+						width="{{ file.thumbWidth }}" height="{{ file.thumbHeight }}"
+						alt="{{ item.alt }} - photo {{ loop.index + 1 }}"
+						class="w-full max-h-14 object-cover"
+						loading="lazy" decoding="async"
+					>
+				{% endfor %}
 			</div>
 		</div>
 	</section>

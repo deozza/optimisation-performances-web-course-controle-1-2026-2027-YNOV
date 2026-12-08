@@ -3,3 +3,7 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+###> symfonycasts/tailwind-bundle ###
+/var/tailwind/v*/
+###< symfonycasts/tailwind-bundle ###
