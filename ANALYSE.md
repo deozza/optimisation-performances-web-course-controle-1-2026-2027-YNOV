@@ -260,6 +260,28 @@ La note de performance Lighthouse (mobile) passe à **99 / 100** (71 après le l
 
 ![Lighthouse après la réduction des images](assets/rendu/apres-images-lighthouse-notes.png)
 
+| Métrique Lighthouse (mobile) | Avant | Après lazy loading | Après réduction des images |
+| ---------------------------- | ----- | ------------------ | -------------------------- |
+| LCP | 187,5 s | 12,2 s | **2,0 s** |
+| FCP | 2,5 s | 2,7 s | **1,5 s** |
+| TBT | 1 280 ms | 60 ms | **0 ms** |
+| CLS | 0,005 | 0 | 0 |
+| Speed Index | 6,0 s | 2,7 s | **1,5 s** |
+
+![Lighthouse après la réduction des images : métriques](assets/rendu/apres-images-lighthouse-metriques.png)
+
+Le LCP passe enfin **sous le seuil de 2,5 s** recommandé par Google : la première image ne pèse plus que 53 Ko. En local, le LCP mesuré avec `PerformanceObserver` passe de 1 383 ms à **635 ms**, et l'élément mesuré est bien la première image principale, chargée en priorité (`fetchpriority="high"`).
+
+![LCP local après la réduction des images](assets/rendu/apres-images-lcp.png)
+
+Dans l'onglet Réseau, les images visibles à l'ouverture pèsent maintenant entre 2 et 84 Ko chacune, et se chargent en moins de 150 ms.
+
+![Onglet Réseau après la réduction des images](assets/rendu/apres-images-reseau.png)
+
+Sur l'ensemble de la page (filtre « Tout », navigation privée, cache désactivé) : **13 requêtes, 285,62 Ko transférés, `load` à 603 ms**. Le document HTML (75 Ko) est désormais la ressource la plus lourde de la page.
+
+![Onglet Réseau après toutes les corrections : toutes les requêtes](assets/rendu/apres-images-reseau-tout.png)
+
 ### Solution 2 : charger les images seulement quand elles deviennent visibles (`loading="lazy"`)
 
 L'attribut HTML `loading="lazy"` sur les balises `<img>` indique au navigateur de ne télécharger une image que lorsque l'utilisateur fait défiler la page jusqu'à elle. Au premier affichage, seules les images visibles à l'écran sont téléchargées.
@@ -421,16 +443,20 @@ L'hypothèse 4 est donc vraie sur le constat (il n'y a pas d'index), mais **sans
 
 | Métrique | Avant | Après | Gain |
 | -------- | ----- | ----- | ---- |
-| Note Lighthouse Performance (mobile) | 42 / 100 | | |
-| Note Lighthouse SEO | 36 / 100 | | |
-| LCP Lighthouse (mobile, 4G simulée) | 187,5 s | | |
-| LCP en local | 1 383 ms | | |
-| Chargement complet (`load`) | 16,84 s | | |
-| Nombre de requêtes HTTP | 122 | | |
-| Poids total transféré | 736,83 Mo | | |
-| Poids max d'une image | 19,29 Mo | | |
-| Temps serveur | 604 ms | | |
-| Nombre de requêtes SQL | 164 | | |
+| Note Lighthouse Performance (mobile) | 42 / 100 | **99 / 100** | +57 points |
+| Note Lighthouse SEO | 36 / 100 | **54 / 100** | +18 points (*) |
+| LCP Lighthouse (mobile, 4G simulée) | 187,5 s | **2,0 s** | −99 % |
+| LCP en local | 1 383 ms | **635 ms** | −54 % |
+| Chargement complet (`load`) | 16,84 s | **603 ms** | −96 % |
+| Nombre de requêtes HTTP | 122 | **13** | −89 % |
+| Poids total transféré | 736,83 Mo | **285,62 Ko** | −99,96 % |
+| Poids max d'une image de la page | 19,29 Mo | **212 Ko** | −99 % |
+| Temps serveur | 604 ms | **404 ms** | −33 % |
+| Nombre de requêtes SQL | 164 | **2** | −99 % |
+
+Le poids transféré à l'ouverture combine deux effets : le lazy loading (seules les images visibles sont téléchargées) et la réduction des images. Un visiteur qui fait défiler toute la page télécharge au total environ 1,8 Mo d'images, contre 736 Mo avant.
+
+(*) Les points SEO restants sont perdus à cause du mode développement de Symfony (en-tête `noindex` et liens de la barre de débogage), absents en production.
 
 ### Pistes d'amélioration futures
 
