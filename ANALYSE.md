@@ -258,6 +258,23 @@ La page doit décrire son contenu, les guitares Boissières, aux moteurs de rech
 
 Dans Symfony, le titre se définit dans le bloc `{% block title %}` du template de la page, et la description s'ajoute dans le `<head>` du template de base (`base.html.twig`).
 
+**Mise en œuvre :**
+
+- `base.html.twig` : ajout de `lang="fr"` sur `<html>`, de la balise `<meta name="viewport">` (affichage adapté aux téléphones) et d'un bloc `meta_description` ;
+- `carousel/index.html.twig` : titre « Galaxie Boissières – Les guitares électriques Boissières », description de 153 caractères, suppression des `<p>` dans les `<h2>`, attribut `alt` sur les 121 images (« Guitare Saturne Hypérion Custom, photo 2 »…) ;
+- `CarouselController.php` : préparation du texte des `alt` à partir du titre de la guitare, sans balises HTML ni entités (`&eacute;` → « é »).
+
+**Résultat (Lighthouse mobile) :**
+
+| Catégorie | Avant | Après |
+| --------- | ----- | ----- |
+| SEO | 36 | **54** |
+| Accessibilité | 85 | **92** |
+
+![Lighthouse après la correction SEO](assets/rendu/apres-seo-lighthouse-notes.png)
+
+Les points SEO encore perdus correspondent aux deux problèmes liés au mode développement de Symfony (en-tête `noindex` et liens de la barre de débogage), qui disparaissent en production. La note de performance (47 au lieu de 42) n'est pas significative : cette correction ne touche pas aux images, et la note varie d'un audit à l'autre.
+
 ### Solution 5 : ajouter un index sur `modeles_files.modeles_id` avec une migration
 
 L'index se déclare sur l'entité `ModelesFiles`, avec l'attribut Doctrine `#[ORM\Index]` sur la colonne `modeles_id`. Une **migration** Doctrine est ensuite générée (`php bin/console make:migration`) puis exécutée (`php bin/console doctrine:migrations:migrate`) : elle contient la commande SQL `CREATE INDEX` qui crée l'index dans la base.
