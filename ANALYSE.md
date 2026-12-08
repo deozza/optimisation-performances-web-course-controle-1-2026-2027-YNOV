@@ -241,6 +241,25 @@ L'attribut HTML `loading="lazy"` sur les balises `<img>` indique au navigateur d
 
 La première image principale, visible dès l'ouverture de la page, ne doit pas être en `lazy` : c'est probablement l'élément mesuré par le LCP, il doit être chargé le plus tôt possible.
 
+**Mise en œuvre** (`carousel/index.html.twig`) :
+
+- les images principales reçoivent `loading="lazy"`, sauf la première (variable Twig `loop.first`), qui reçoit à la place `fetchpriority="high"` pour que le navigateur la télécharge en priorité ;
+- toutes les miniatures reçoivent `loading="lazy"`.
+
+Au total, 120 images sur 121 sont chargées en différé.
+
+**Résultat :**
+
+À l'ouverture de la page, sans défilement, **une seule image du carousel est téléchargée** au lieu de 121 : la première image principale. Les autres ne sont chargées que lorsque l'utilisateur fait défiler la page jusqu'à elles.
+
+![Onglet Réseau après lazy loading : une seule image téléchargée](assets/rendu/apres-lazy-reseau-images.png)
+
+La note de performance Lighthouse (mobile) passe de **42 à 71**.
+
+![Lighthouse après lazy loading](assets/rendu/apres-lazy-lighthouse-notes.png)
+
+Le lazy loading ne réduit pas le poids de chaque image : un visiteur qui fait défiler toute la page télécharge toujours les mêmes fichiers de plusieurs Mo. C'est l'objet de la solution 1 (réduire la taille des images).
+
 ### Solution 3 : récupérer toutes les données en une seule requête (`JOIN` + `addSelect`)
 
 Le contrôleur `src/Controller/CarouselController.php` récupère la liste des éléments de la galaxie, puis appelle les repositories **dans deux boucles imbriquées** : une requête par modèle, une par liste de fichiers, et une par image.
