@@ -4,6 +4,17 @@ framework:
         paths:
             - assets/
         missing_import_mode: strict
+        # Les photos originales JPEG/PNG (plusieurs centaines de Mo) ne sont plus
+        # utilisees par les templates : on les exclut pour que asset-map:compile
+        # ne les hashe pas et ne les recopie pas dans public/assets.
+        # Les variantes servies sont dans assets/img/optimized/ (en .webp).
+        excluded_patterns:
+            - '*/assets/img/*.jpg'
+            - '*/assets/img/*.JPG'
+            - '*/assets/img/*.jpeg'
+            - '*/assets/img/*.JPEG'
+            - '*/assets/img/*.png'
+            - '*/assets/img/*.PNG'
 
 when@prod:
     framework:

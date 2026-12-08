@@ -1,8 +1,30 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarouselController!{% endblock %}
+{% block title %}Galaxie Boissières - Guitares sur mesure{% endblock %}
+
+{% block meta_description %}Découvrez la Galaxie Boissières : les guitares sur mesure qui ont trouvé leur musicien.{% endblock %}
+
+{# variantes generees par bin/console app:images:optimize dans assets/img/optimized #}
+{% macro srcset(name, widths) %}
+	{%- for w in widths -%}
+		{{ asset('img/optimized/' ~ name ~ '-' ~ w ~ '.webp') }} {{ w }}w{{ not loop.last ? ', ' }}
+	{%- endfor -%}
+{% endmacro %}
+
+{% block preload %}
+	{% import _self as img %}
+	{# image LCP : on la precharge pour qu'elle parte avant la decouverte dans le HTML #}
+	{% if carousel is not empty and carousel[0].files is not empty %}
+		{% set first = carousel[0].files[0] %}
+		<link rel="preload" as="image" type="image/webp"
+			imagesrcset="{{ img.srcset(first.name, [640, 960, 1440]) }}"
+			imagesizes="(min-width: 768px) 40vw, 92vw"
+			fetchpriority="high">
+	{% endif %}
+{% endblock %}
 
 {% block body %}
+{% import _self as img %}
 
 <div class="flex flex-col items-center space-y-12 w-11/12">
 	<section class="flex flex-col items-center justify-center w-11/12 space-y-6">
@@ -10,22 +32,39 @@
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
 	{% for item in carousel %}
+	{% set isFirst = loop.first %}
 	<section class="flex flex-row items-center justify-between w-full">
 		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
-			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
-			{{item.description | raw}}
+			<h2 class="text-4xl uppercase">{{ item.title | raw }}</h2>
+			{{ item.description | raw }}
 		</div>
 		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
-			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+			{% if item.files is not empty %}
+				{% set main = item.files[0] %}
+				<img
+					src="{{ asset('img/optimized/' ~ main.name ~ '-960.webp') }}"
+					srcset="{{ img.srcset(main.name, [640, 960, 1440]) }}"
+					sizes="(min-width: 768px) 40vw, 92vw"
+					{% if main.width and main.height %}width="{{ main.width }}" height="{{ main.height }}"{% endif %}
+					alt="{{ item.title | striptags | trim }}"
+					{% if isFirst %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+					decoding="async"
+					class="w-full h-[640px] object-cover">
 
-			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
-			</div>
+				<div class="flex flex-row items-center justify-center space-x-6">
+					{% for file in item.files[1:] %}
+						<img
+							src="{{ asset('img/optimized/' ~ file.name ~ '-160.webp') }}"
+							srcset="{{ img.srcset(file.name, [160, 320]) }}"
+							sizes="80px"
+							{% if file.width and file.height %}width="{{ file.width }}" height="{{ file.height }}"{% endif %}
+							alt="{{ item.title | striptags | trim }} - photo {{ loop.index + 1 }}"
+							loading="lazy"
+							decoding="async"
+							class="w-full max-h-14 object-cover">
+					{% endfor %}
+				</div>
+			{% endif %}
 		</div>
 	</section>
 	{% endfor %}
