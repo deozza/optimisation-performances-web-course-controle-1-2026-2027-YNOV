@@ -73,6 +73,15 @@ docker compose exec optimization-php bin/console d:d:c
 
 psql postgres://postgres:password@localhost/guitareboissieres -f app/var/db.sql
 
+# Step 3b : create the performance indexes and compile the assets
+# (without asset-map:compile, `php -S` answers 404 for every CSS/image URL)
+
+docker compose exec optimization-php bin/console doctrine:migrations:migrate -n
+
+docker compose exec optimization-php bin/console importmap:install
+
+docker compose exec optimization-php bin/console asset-map:compile
+
 # Step 4 : start the web server
 
 docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/

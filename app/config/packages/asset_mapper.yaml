@@ -3,6 +3,11 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # Les photos originales (jusqu'à 19 Mo) ne sont plus utilisées par les pages :
+        # on les exclut pour qu'asset-map:compile ne copie pas 900 Mo dans public/assets.
+        # Seules les versions optimisées (assets/optimized/*.webp) sont publiées.
+        excluded_patterns:
+            - '*/assets/img/*'
         missing_import_mode: strict
 
 when@prod:
