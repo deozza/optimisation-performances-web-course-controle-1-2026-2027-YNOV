@@ -3,6 +3,9 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # Les originaux (918 Mo) ne sont plus servis : seules les versions WebP de assets/images le sont
+        excluded_patterns:
+            - '*/assets/img/*'
         missing_import_mode: strict
 
 when@prod:
