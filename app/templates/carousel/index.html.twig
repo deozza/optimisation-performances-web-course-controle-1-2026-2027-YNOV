@@ -1,8 +1,11 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarouselController!{% endblock %}
+{% block title %}La Galaxie Boissières{% endblock %}
+{% block description %}Les guitares Boissières d'occasion : découvrez les modèles qui ont changé d'orbite.{% endblock %}
 
 {% block body %}
+{# Not asset(): pictures are outside AssetMapper, which would look every one of them up on disk. #}
+{% set media = app.request.basePath ~ '/media/' %}
 
 <div class="flex flex-col items-center space-y-12 w-11/12">
 	<section class="flex flex-col items-center justify-center w-11/12 space-y-6">
@@ -10,22 +13,30 @@
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
 	{% for item in carousel %}
-	<section class="flex flex-row items-center justify-between w-full">
-		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
+	{% set alt = item.title|striptags %}
+	<section class="flex flex-col md:flex-row items-center justify-between w-full gap-6">
+		<div class="flex flex-col items-center justify-center space-y-6 w-full md:w-5/12">
 			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
 			{{item.description | raw}}
 		</div>
-		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
-			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+		<div class="flex flex-col items-center justify-center w-full md:w-5/12 space-y-6">
+			{% if item.images %}
+			{# Only the first picture of the page is visible on load: it gets priority, the rest is lazy loaded. #}
+			<img src="{{ media }}{{ item.images[0] }}-960.webp"
+				srcset="{{ media }}{{ item.images[0] }}-480.webp 480w, {{ media }}{{ item.images[0] }}-960.webp 960w, {{ media }}{{ item.images[0] }}-1440.webp 1440w"
+				sizes="(min-width: 768px) 40vw, 92vw"
+				width="960" height="640" alt="{{ alt }}"
+				{% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+				decoding="async" class="w-full h-96 md:h-[640px] object-cover">
 
-			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
+			<div class="flex flex-row items-center justify-center gap-6 w-full">
+				{% for image in item.images|slice(1) %}
+				<img src="{{ media }}{{ image }}-240.webp" width="240" height="56"
+					alt="{{ alt }}, vue {{ loop.index + 1 }}" loading="lazy" decoding="async"
+					class="w-full min-w-0 h-14 object-cover">
+				{% endfor %}
 			</div>
+			{% endif %}
 		</div>
 	</section>
 	{% endfor %}

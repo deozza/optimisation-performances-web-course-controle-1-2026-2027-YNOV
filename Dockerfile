@@ -2,7 +2,7 @@ FROM php:8.4-apache
 
 # PHP
 RUN apt-get update -y && apt-get upgrade -y
-RUN apt-get install -y zlib1g-dev libwebp-dev libpng-dev && docker-php-ext-install gd
+RUN apt-get install -y zlib1g-dev libwebp-dev libpng-dev libjpeg-dev && docker-php-ext-configure gd --with-jpeg --with-webp && docker-php-ext-install gd exif
 RUN apt-get install libzip-dev -y && docker-php-ext-install zip
 RUN apt-get install libpq-dev -y
 RUN docker-php-ext-install pdo pdo_pgsql
@@ -16,7 +16,8 @@ RUN bash nodesource_setup.sh
 RUN apt-get install -y nodejs
 
 # Apache
-RUN a2enmod rewrite
-RUN service apache2 restart
+RUN a2enmod rewrite deflate headers
+COPY docker/vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/php.ini /usr/local/etc/php/conf.d/performance.ini
 
 EXPOSE 80

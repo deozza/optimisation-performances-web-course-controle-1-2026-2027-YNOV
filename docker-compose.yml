@@ -8,7 +8,9 @@ services:
                - ./app:/var/www/html
                - ./logs:/var/log/apache2/
           ports:
-               - 8888:8000
+               - 8888:80
+          environment:
+               APP_ENV: ${APP_ENV:-prod}
      postgres:
           container_name: postgres
           image: postgres
