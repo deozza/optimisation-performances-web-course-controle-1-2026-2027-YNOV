@@ -2,6 +2,9 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    # Symfony ajoute sinon "X-Robots-Tag: noindex" dès que le mode debug est actif
+    disallow_search_engine_index: false
+
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 

@@ -2,10 +2,15 @@ FROM php:8.4-apache
 
 # PHP
 RUN apt-get update -y && apt-get upgrade -y
-RUN apt-get install -y zlib1g-dev libwebp-dev libpng-dev && docker-php-ext-install gd
+RUN apt-get install -y zlib1g-dev libwebp-dev libpng-dev libjpeg-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install gd exif
 RUN apt-get install libzip-dev -y && docker-php-ext-install zip
 RUN apt-get install libpq-dev -y
 RUN docker-php-ext-install pdo pdo_pgsql
+
+# Compression gzip des réponses générées par PHP
+RUN echo "zlib.output_compression=On" > /usr/local/etc/php/conf.d/compression.ini
 
 # Composer
 #COPY --from=composer:latest /usr/bin/composer /usr/local/bin/composer

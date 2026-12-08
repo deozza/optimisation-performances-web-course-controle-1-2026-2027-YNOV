@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarouselController!{% endblock %}
+{% block title %}La Galaxie Boissières - Guitares Boissières{% endblock %}
+
+{% block description %}Découvrez en photos les guitares Boissières qui ont changé d'orbite, avec le détail de leurs bois, de leurs manches et de leurs équipements.{% endblock %}
 
 {% block body %}
 
@@ -10,19 +12,27 @@
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
 	{% for item in carousel %}
-	<section class="flex flex-row items-center justify-between w-full">
-		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
+	{# La première section est visible à l'arrivée : ses images ne sont pas différées #}
+	{% set isFirstSection = loop.first %}
+	<section class="flex flex-col md:flex-row items-center justify-between w-full gap-6">
+		<div class="flex flex-col items-center justify-center space-y-6 w-full md:w-5/12">
 			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
 			{{item.description | raw}}
 		</div>
-		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
+		<div class="flex flex-col items-center justify-center w-full md:w-5/12 space-y-6">
 			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+			{% set name = item.files[0].filename_disk|split('.')|first %}
+			<img src="{{ asset('img/optimized/' ~ name ~ '-640.webp') }}"
+				srcset="{{ asset('img/optimized/' ~ name ~ '-640.webp') }} 640w, {{ asset('img/optimized/' ~ name ~ '-1200.webp') }} 1200w"
+				sizes="(min-width: 768px) 960px, 100vw"
+				alt="{{ item.title|striptags }}"
+				width="516" height="640" {{ isFirstSection ? 'fetchpriority="high"' : 'loading="lazy"' }} class="w-full h-96 md:h-[640px] object-cover">
 
-			<div class="flex flex-row items-center justify-center space-x-6">
+			<div class="flex flex-row flex-wrap items-center justify-center gap-3 w-full">
 				{% for file in item.files %}
 					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
+						{% set name = file.filename_disk|split('.')|first %}
+						<img src="{{ asset('img/optimized/' ~ name ~ '-200.webp') }}" alt="{{ item.title|striptags }}, photo {{ loop.index }}" width="84" height="56" {{ isFirstSection ? '' : 'loading="lazy"' }} class="w-20 h-14 object-cover">
 					{% endif%}
 				{% endfor%}
 			</div>

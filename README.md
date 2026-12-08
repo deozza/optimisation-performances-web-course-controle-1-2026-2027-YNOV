@@ -80,6 +80,24 @@ docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/
 
 Your application should now be live at `http://127.0.0.1:8888/carousel`
 
+## Production
+
+The server must run with `APP_ENV=prod`. After each deployment :
+
+```bash
+docker compose exec -e APP_ENV=prod optimization-php php bin/console cache:clear
+
+docker compose exec -e APP_ENV=prod optimization-php php bin/console tailwind:build --minify
+
+docker compose exec -e APP_ENV=prod optimization-php php bin/console asset-map:compile
+```
+
+After adding a photo, create its resized copies :
+
+```bash
+docker compose exec optimization-php php bin/console app:generate-images
+```
+
 ## How to submit
 
 Fork this project by clicking on this button :
