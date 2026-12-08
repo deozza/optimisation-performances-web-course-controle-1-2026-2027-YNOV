@@ -6,6 +6,7 @@ use App\Repository\ModelesFilesRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ModelesFilesRepository::class)]
+#[ORM\Index(name: 'idx_modeles_files_modeles_id', columns: ['modeles_id'])]
 class ModelesFiles
 {
     #[ORM\Id]

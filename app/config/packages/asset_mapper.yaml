@@ -3,6 +3,11 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # Les photos originales (918 Mo) ne sont plus servies : on utilise les
+        # versions WebP de public/img/optimized. On évite ainsi qu'AssetMapper
+        # calcule l'empreinte de chaque original à chaque vidage du cache.
+        excluded_patterns:
+            - '*/assets/img/*'
         missing_import_mode: strict
 
 when@prod:

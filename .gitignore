@@ -28,3 +28,9 @@ app/yarn-error.log
 ###< symfony/webpack-encore-bundle ###
 logs
 postgres
+
+###> optimisation ###
+# binaire Tailwind téléchargé par tailwind:build et assets compilés
+app/var/tailwind/v*/
+app/public/assets/
+###< optimisation ###
