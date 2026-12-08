@@ -16,28 +16,16 @@ class GalaxyRepository extends ServiceEntityRepository
         parent::__construct($registry, Galaxy::class);
     }
 
-    //    /**
-    //     * @return Galaxy[] Returns an array of Galaxy objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('g.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?Galaxy
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    /** @return list<array{modele: string, title: string, description: string}> */
+    public function findPublishedForCarousel(): array
+    {
+        return $this->createQueryBuilder('g')
+            ->select('g.modele', 'g.title', 'g.description')
+            ->where('g.status = :status')
+            ->setParameter('status', 'published')
+            ->orderBy('g.sort', 'ASC')
+            ->addOrderBy('g.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+    }
 }
