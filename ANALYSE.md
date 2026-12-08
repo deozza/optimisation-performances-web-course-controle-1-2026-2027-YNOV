@@ -1,6 +1,6 @@
 # Analyse de performance – page `/carousel`
 
-**DAVERIO CAMILLE** – M2 Expert Developpeur Fullstack
+**DAVERIO CAMILLE** – M2 Expert Développeur Fullstack - TP 08/12/2026
 
 ## Sommaire
 
@@ -39,8 +39,6 @@ Le **LCP** (*Largest Contentful Paint*), qui mesure le temps d'affichage du plus
 Une mauvaise expérience a aussi un effet sur le long terme : un utilisateur déçu ne revient plus sur le site, ce qui représente une perte de clients.
 
 ## 2. Hypothèses
-
-<!-- Ce qui ne va pas dans l'application, selon toi. Une hypothèse par sous-partie. -->
 
 ### Hypothèse 1 : des images trop lourdes, toutes chargées en même temps
 
@@ -97,7 +95,7 @@ Les requêtes de la page filtrent la table `modeles_files` sur la colonne `model
 
 ![Lighthouse : métriques](assets/rendu/avant-lighthouse-metriques.png)
 
-Le LCP de 187,5 s est une **estimation** de Lighthouse : il simule le téléchargement de la première image (18 Mo) sur une connexion mobile lente. Le chiffre exact compte moins que l'ordre de grandeur : sur mobile, la première image n'apparaîtrait qu'après plusieurs minutes. Seul le CLS est bon (0,005) : la page ne « saute » pas pendant le chargement.
+Le LCP de 187,5 s est une **estimation** de Lighthouse : il simule le téléchargement de la première image (1,87 Mo) sur une connexion mobile lente, alors qu'elle partage la bande passante avec les 120 autres images (737 Mo au total). Le chiffre exact compte moins que l'ordre de grandeur : sur mobile, la première image n'apparaîtrait qu'après plusieurs minutes. Seul le CLS est bon (0,005) : la page ne « saute » pas pendant le chargement.
 
 Lighthouse liste aussi les principales pistes d'amélioration. Les deux premières concernent les images : **« Improve image delivery »** (environ 230 Mo d'économie possible) et **« Use efficient cache lifetimes »** (environ 70 Mo).
 
@@ -114,7 +112,7 @@ Mesures réalisées en local sur `http://127.0.0.1:8888/carousel`, cache du navi
 | HTML chargé et analysé (`DOMContentLoaded`) | 983 ms | DevTools Firefox – Réseau |
 | Nombre de requêtes HTTP | 122 | DevTools Firefox – Réseau |
 | Poids total transféré | 736,83 Mo | DevTools Firefox – Réseau |
-| Poids d'une image du carousel | entre 12 et 19,29 Mo | DevTools Firefox – Réseau |
+| Poids d'une image du carousel | de 0,04 à 19,29 Mo (6,09 Mo en moyenne) | DevTools Firefox – Réseau et table `directus_files` |
 | Temps de chargement de l'image la plus lente | 15,58 s | DevTools Firefox – Réseau |
 | Temps de génération de la page par le serveur | 604 ms | Barre de débogage Symfony |
 | Nombre de requêtes SQL | 164 (en 166,87 ms) | Barre de débogage Symfony |
@@ -122,17 +120,15 @@ Mesures réalisées en local sur `http://127.0.0.1:8888/carousel`, cache du navi
 
 ![Onglet Réseau de /carousel, cache désactivé](assets/rendu/avant-reseau-images-sans-cache.png)
 
-Le LCP a été mesuré avec l'API `PerformanceObserver` du navigateur. L'élément mesuré est la **première image principale** du carousel. En local, il est sous le seuil de 2,5 s, car le serveur est sur la même machine et les 18 Mo de l'image arrivent presque instantanément ; ce chiffre ne reflète pas l'expérience d'un vrai visiteur, contrairement à l'audit Lighthouse ci-dessus.
+Le LCP a été mesuré avec l'API `PerformanceObserver` du navigateur. L'élément mesuré est la **première image principale** du carousel. En local, il est sous le seuil de 2,5 s, car le serveur est sur la même machine et l'image (1,87 Mo) arrive presque instantanément ; ce chiffre ne reflète pas l'expérience d'un vrai visiteur, contrairement à l'audit Lighthouse ci-dessus.
 
 ![Mesure du LCP dans la console Firefox](assets/rendu/avant-lcp.png)
 
 ### Ce que les mesures confirment
 
-<!-- Relier chaque mesure à une hypothèse -->
-
 #### Hypothèse 1 : confirmée
 
-L'onglet Réseau montre que **chaque image du carousel pèse entre 12 et 19,29 Mo**, pour un total de **736,83 Mo** transférés. La page met **16,84 s** à se charger complètement, alors que le HTML est prêt en moins d'une seconde (983 ms) : c'est bien le téléchargement des images qui ralentit la page.
+L'onglet Réseau montre que **les images du carousel pèsent jusqu'à 19,29 Mo** (6,09 Mo en moyenne, et 43 images sur 121 dépassent 10 Mo), pour un total de **736,83 Mo** transférés. La page met **16,84 s** à se charger complètement, alors que le HTML est prêt en moins d'une seconde (983 ms) : c'est bien le téléchargement des images qui ralentit la page.
 
 Ce poids s'explique par les **dimensions des images**, beaucoup plus grandes que leur taille d'affichage :
 
@@ -229,9 +225,9 @@ Avec 164 lignes, la requête reste rapide (0,055 ms). Mais le coût de ce parcou
 
 ## 4. Solutions
 
-<!-- Pour chaque problème : la solution, les fichiers modifiés, le lien vers le commit -->
-
 ### Solution 1 : réduire la taille des images
+
+Commit : [`9c84e3f`](https://github.com/Inarinokaze/optimisation-performances-web-course-controle-1-2026-2027-YNOV/commit/9c84e3f)
 
 Les images doivent être redimensionnées à une taille proche de leur taille d'affichage, au lieu d'envoyer les fichiers d'origine de plusieurs milliers de pixels. Chaque image a besoin de deux versions : une pour l'image principale (640 px de haut) et une beaucoup plus petite pour les miniatures (56 px de haut).
 
@@ -283,6 +279,8 @@ Sur l'ensemble de la page (filtre « Tout », navigation privée, cache désacti
 ![Onglet Réseau après toutes les corrections : toutes les requêtes](assets/rendu/apres-images-reseau-tout.png)
 
 ### Solution 2 : charger les images seulement quand elles deviennent visibles (`loading="lazy"`)
+
+Commit : [`433a524`](https://github.com/Inarinokaze/optimisation-performances-web-course-controle-1-2026-2027-YNOV/commit/433a524)
 
 L'attribut HTML `loading="lazy"` sur les balises `<img>` indique au navigateur de ne télécharger une image que lorsque l'utilisateur fait défiler la page jusqu'à elle. Au premier affichage, seules les images visibles à l'écran sont téléchargées.
 
@@ -338,9 +336,11 @@ Le lazy loading ne réduit pas le poids de chaque image : un visiteur qui fait d
 
 ### Solution 3 : récupérer toutes les données en une seule requête (`JOIN` + `addSelect`)
 
+Commit : [`5b6324c`](https://github.com/Inarinokaze/optimisation-performances-web-course-controle-1-2026-2027-YNOV/commit/5b6324c)
+
 Le contrôleur `src/Controller/CarouselController.php` récupère la liste des éléments de la galaxie, puis appelle les repositories **dans deux boucles imbriquées** : une requête par modèle, une par liste de fichiers, et une par image.
 
-La solution est d'écrire une seule requête avec le QueryBuilder de Doctrine : les tables sont reliées par des `JOIN`, et `addSelect` demande à Doctrine de renvoyer aussi les données des tables jointes. On passe de 164 requêtes à une seule, quel que soit le nombre de guitares affichées.
+La solution est d'écrire une seule requête avec le QueryBuilder de Doctrine : les tables sont reliées par des `JOIN`, et `addSelect` demande à Doctrine de renvoyer aussi les données des tables jointes. Le nombre de requêtes devient fixe, quel que soit le nombre de guitares affichées.
 
 **Mise en œuvre :**
 
@@ -373,6 +373,8 @@ Le nombre de requêtes ne dépend plus du nombre de guitares ni du nombre de pho
 
 ### Solution 4 : renseigner les informations lues par les moteurs de recherche (SEO)
 
+Commit : [`b12e0bf`](https://github.com/Inarinokaze/optimisation-performances-web-course-controle-1-2026-2027-YNOV/commit/b12e0bf)
+
 La page doit décrire son contenu, les guitares Boissières, aux moteurs de recherche :
 
 - **un vrai titre** dans la balise `<title>`, à la place de `Hello CarouselController!`, qui présente les guitares Boissières ;
@@ -400,6 +402,8 @@ Dans Symfony, le titre se définit dans le bloc `{% block title %}` du template 
 Les points SEO encore perdus correspondent aux deux problèmes liés au mode développement de Symfony (en-tête `noindex` et liens de la barre de débogage), qui disparaissent en production. La note de performance (47 au lieu de 42) n'est pas significative : cette correction ne touche pas aux images, et la note varie d'un audit à l'autre.
 
 ### Solution 5 (écartée) : un index sur `modeles_files.modeles_id`
+
+Commits : [`2b11056`](https://github.com/Inarinokaze/optimisation-performances-web-course-controle-1-2026-2027-YNOV/commit/2b11056) (ajout), [`336db48`](https://github.com/Inarinokaze/optimisation-performances-web-course-controle-1-2026-2027-YNOV/commit/336db48) (annulation)
 
 **Ce qui a été testé :** l'index a été déclaré sur l'entité `ModelesFiles` avec l'attribut Doctrine `#[ORM\Index(columns: ['modeles_id'])]`. Une migration a ensuite été générée (`php bin/console make:migration`) puis exécutée (`php bin/console doctrine:migrations:migrate`). Elle contient `CREATE INDEX idx_modeles_files_modeles_id ON modeles_files (modeles_id)`.
 
