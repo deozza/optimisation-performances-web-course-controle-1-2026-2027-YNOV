@@ -6,6 +6,8 @@ use App\Repository\GalaxyRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: GalaxyRepository::class)]
+#[ORM\Index(name: 'idx_galaxy_modele', columns: ['modele'])]
+#[ORM\Index(name: 'idx_galaxy_status_sort', columns: ['status', 'sort'])]
 class Galaxy
 {
     #[ORM\Id]

@@ -2,44 +2,41 @@
 
 namespace App\Controller;
 
-use App\Repository\DirectusFilesRepository;
 use App\Repository\GalaxyRepository;
-use App\Repository\ModelesFilesRepository;
-use App\Repository\ModelesRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 final class CarouselController extends AbstractController
 {
-    #[Route('/carousel', name: 'app_carousel')]
-    public function index(GalaxyRepository $galaxyRepository, ModelesRepository $modelesRepository, ModelesFilesRepository $modelesFilesRepository, DirectusFilesRepository $directusFilesRepository): Response
+    // le contenu vient du back-office et change rarement
+    private const DATA_TTL = 3600;
+    private const HTTP_MAX_AGE = 300;
+    private const HTTP_SHARED_MAX_AGE = 3600;
+
+    #[Route('/carousel', name: 'app_carousel', methods: ['GET'])]
+    public function index(Request $request, GalaxyRepository $galaxyRepository, CacheInterface $cache): Response
     {
-        $galaxies = $galaxyRepository->findAll();
-        $carousel = [];
+        $carousel = $cache->get('carousel_items', function (ItemInterface $item) use ($galaxyRepository): array {
+            $item->expiresAfter(self::DATA_TTL);
 
-        foreach($galaxies as $galaxy) {
-            $carouselItem = [
-                'title' => $galaxy->getTitle(),
-                'description' => $galaxy->getDescription(),
-            ];
-            
-            $modele = $modelesRepository->find($galaxy->getModele());
-            $modelesFiles = $modelesFilesRepository->findBy([
-                'modeles_id' => $modele->getId()
-            ]);
-            $files = [];
+            return $galaxyRepository->findCarouselItems();
+        });
 
-            foreach($modelesFiles as $modelesFile) {
-                $file = $directusFilesRepository->find($modelesFile->getDirectusFilesId());
-                $files[] = $file;
-            }
-            $carouselItem['files'] = $files;
-            $carousel[] = $carouselItem;
-        }
-        
-        return $this->render('carousel/index.html.twig', [
-            'carousel' => $carousel
+        $response = $this->render('carousel/index.html.twig', [
+            'carousel' => $carousel,
         ]);
+
+        // cache navigateur + cache partage (CDN / reverse proxy)
+        $response->setPublic();
+        $response->setMaxAge(self::HTTP_MAX_AGE);
+        $response->setSharedMaxAge(self::HTTP_SHARED_MAX_AGE);
+        $response->setEtag(md5($response->getContent()));
+        $response->isNotModified($request);
+
+        return $response;
     }
 }

@@ -61,7 +61,7 @@ git clone https://github.com/<your-username>/optimization-php
 
 cd optimization-php
 
-# Step 2 : initialize the docker containers
+# Step 2 : initialize the docker containers (rebuild needed: GD webp/jpeg + opcache)
 
 docker compose up -d --build
 
@@ -73,7 +73,15 @@ docker compose exec optimization-php bin/console d:d:c
 
 psql postgres://postgres:password@localhost/guitareboissieres -f app/var/db.sql
 
-# Step 4 : start the web server
+# Step 4 : apply the performance migration (indexes)
+
+docker compose exec optimization-php bin/console doctrine:migrations:migrate -n
+
+# Step 5 : put the original pictures in app/assets/img/ then generate the WebP variants (app/assets/img/optimized/)
+
+docker compose exec optimization-php bin/console app:images:optimize
+
+# Step 6 : start the web server
 
 docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/
 ```
