@@ -5,8 +5,10 @@ app/.env.*.local
 app/.env
 app/config/secrets/prod/prod.decrypt.private.php
 app/public/bundles/
+app/public/assets/
 app/var/cache
 app/var/log
+app/var/tailwind
 app/vendor/
 ###< symfony/framework-bundle ###
 

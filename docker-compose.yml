@@ -4,18 +4,22 @@ services:
           build:
                context: .
                dockerfile: Dockerfile
-          volumes: 
+          volumes:
                - ./app:/var/www/html
                - ./logs:/var/log/apache2/
           ports:
-               - 8888:8000
+               - 8888:80
+          environment:
+               APP_ENV: ${APP_ENV:-dev}
+               APP_DEBUG: ${APP_DEBUG:-1}
+               DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8888}
      postgres:
           container_name: postgres
           image: postgres
           ports:
                - 5432:5432
           volumes:
-               - ./postgres:/var/lib/postgres/data
+               - ./postgres:/var/lib/postgresql/data
           environment:
                POSTGRES_PASSWORD: password
                POSTGRES_USER: postgres

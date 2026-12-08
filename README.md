@@ -17,7 +17,9 @@ You need to have these installed on your machine :
 
 - docker engine
 - docker compose
-- psql
+
+`psql` is not required: the database dump is imported through the PostgreSQL
+container.
 
 ## Objective
 
@@ -62,23 +64,51 @@ git clone https://github.com/<your-username>/optimization-php
 cd optimization-php
 
 # Step 2 : initialize the docker containers
+# The application is served by Apache on http://127.0.0.1:8888
 
 docker compose up -d --build
 
 docker compose exec optimization-php composer install
 
+# Make sure Apache (www-data) can write its cache and logs
+docker compose exec optimization-php chmod -R 777 var/cache var/log
+
 # Step 3 : initialize the database
+# db.sql creates the guitareboissieres database and imports the data.
+# It is executed from the postgres container so psql is not needed on the host.
 
-docker compose exec optimization-php bin/console d:d:c
+docker compose cp app/var/db.sql postgres:/tmp/db.sql
+docker compose exec -T postgres psql -U postgres -d postgres -f /tmp/db.sql
 
-psql postgres://postgres:password@localhost/guitareboissieres -f app/var/db.sql
+# Step 4 : generate the responsive WebP images used by /carousel
 
-# Step 4 : start the web server
+docker compose exec optimization-php bin/console app:images:optimize
 
-docker compose exec optimization-php php -S 0.0.0.0:8000 -t public/
+# Step 5 : clear the cache
+
+docker compose exec optimization-php bin/console cache:clear
 ```
 
-Your application should now be live at `http://127.0.0.1:8888/carousel`
+Your application should now be live at `http://127.0.0.1:8888/carousel`.
+
+### Production mode
+
+For a production-like measurement, run the containers with `APP_ENV=prod`,
+compile the assets and warm up the cache:
+
+```bash
+APP_ENV=prod APP_DEBUG=0 docker compose up -d --build
+
+docker compose exec optimization-php composer install --no-dev --optimize-autoloader
+docker compose exec optimization-php bin/console tailwind:build --minify
+docker compose exec optimization-php bin/console asset-map:compile
+docker compose exec -u www-data optimization-php bin/console cache:warmup
+docker compose exec optimization-php chmod -R 777 var/cache var/log
+```
+
+In production, set `opcache.validate_timestamps=0` in `docker/php.ini` and
+restart the container so OPcache does not check file timestamps on every
+request.
 
 ## How to submit
 

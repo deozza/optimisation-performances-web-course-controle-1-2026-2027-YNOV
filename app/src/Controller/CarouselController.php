@@ -2,44 +2,46 @@
 
 namespace App\Controller;
 
-use App\Repository\DirectusFilesRepository;
 use App\Repository\GalaxyRepository;
-use App\Repository\ModelesFilesRepository;
-use App\Repository\ModelesRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class CarouselController extends AbstractController
 {
     #[Route('/carousel', name: 'app_carousel')]
-    public function index(GalaxyRepository $galaxyRepository, ModelesRepository $modelesRepository, ModelesFilesRepository $modelesFilesRepository, DirectusFilesRepository $directusFilesRepository): Response
+    #[Cache(public: true, maxage: 60, smaxage: 300)]
+    public function index(GalaxyRepository $galaxyRepository): Response
     {
-        $galaxies = $galaxyRepository->findAll();
+        // One single query loads galaxies, models, model/file links and files.
+        // The previous implementation issued one query per galaxy and per file
+        // (164 SQL queries for the current dataset).
+        $rows = $galaxyRepository->findCarouselData();
         $carousel = [];
 
-        foreach($galaxies as $galaxy) {
-            $carouselItem = [
-                'title' => $galaxy->getTitle(),
-                'description' => $galaxy->getDescription(),
-            ];
-            
-            $modele = $modelesRepository->find($galaxy->getModele());
-            $modelesFiles = $modelesFilesRepository->findBy([
-                'modeles_id' => $modele->getId()
-            ]);
-            $files = [];
+        foreach ($rows as $row) {
+            $galaxyId = $row['galaxy_id'];
 
-            foreach($modelesFiles as $modelesFile) {
-                $file = $directusFilesRepository->find($modelesFile->getDirectusFilesId());
-                $files[] = $file;
+            if (!isset($carousel[$galaxyId])) {
+                $carousel[$galaxyId] = [
+                    'title' => $row['title'],
+                    'description' => $row['description'],
+                    'files' => [],
+                ];
             }
-            $carouselItem['files'] = $files;
-            $carousel[] = $carouselItem;
+
+            if (null !== $row['filename_disk']) {
+                $carousel[$galaxyId]['files'][] = [
+                    'filename_disk' => $row['filename_disk'],
+                    'width' => $row['file_width'],
+                    'height' => $row['file_height'],
+                ];
+            }
         }
-        
+
         return $this->render('carousel/index.html.twig', [
-            'carousel' => $carousel
+            'carousel' => array_values($carousel),
         ]);
     }
 }

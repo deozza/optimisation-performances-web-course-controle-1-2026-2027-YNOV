@@ -1,3 +1,13 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * The page renders 21 sections. content-visibility lets the browser skip the
+ * layout and paint work for the sections that are outside the viewport.
+ * contain-intrinsic-size keeps the scrollbar stable while doing so.
+ */
+.carousel-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 700px;
+}

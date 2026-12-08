@@ -28,7 +28,7 @@ DROP DATABASE IF EXISTS guitareboissieres;
 CREATE DATABASE guitareboissieres WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'en_US.utf8';
 
 
-ALTER DATABASE guitareboissieres OWNER TO "user";
+ALTER DATABASE guitareboissieres OWNER TO postgres;
 
 \connect guitareboissieres
 
@@ -59,7 +59,7 @@ CREATE FUNCTION public.notify_messenger_messages() RETURNS trigger
         $$;
 
 
-ALTER FUNCTION public.notify_messenger_messages() OWNER TO "user";
+ALTER FUNCTION public.notify_messenger_messages() OWNER TO postgres;
 
 SET default_tablespace = '';
 
@@ -100,7 +100,7 @@ CREATE TABLE public.directus_files (
 );
 
 
-ALTER TABLE public.directus_files OWNER TO "user";
+ALTER TABLE public.directus_files OWNER TO postgres;
 
 --
 -- TOC entry 217 (class 1259 OID 18137)
@@ -114,7 +114,7 @@ CREATE TABLE public.doctrine_migration_versions (
 );
 
 
-ALTER TABLE public.doctrine_migration_versions OWNER TO "user";
+ALTER TABLE public.doctrine_migration_versions OWNER TO postgres;
 
 --
 -- TOC entry 219 (class 1259 OID 18151)
@@ -135,7 +135,7 @@ CREATE TABLE public.galaxy (
 );
 
 
-ALTER TABLE public.galaxy OWNER TO "user";
+ALTER TABLE public.galaxy OWNER TO postgres;
 
 --
 -- TOC entry 222 (class 1259 OID 18174)
@@ -153,7 +153,7 @@ CREATE TABLE public.messenger_messages (
 );
 
 
-ALTER TABLE public.messenger_messages OWNER TO "user";
+ALTER TABLE public.messenger_messages OWNER TO postgres;
 
 --
 -- TOC entry 3415 (class 0 OID 0)
@@ -195,7 +195,7 @@ CREATE SEQUENCE public.messenger_messages_id_seq
     CACHE 1;
 
 
-ALTER SEQUENCE public.messenger_messages_id_seq OWNER TO "user";
+ALTER SEQUENCE public.messenger_messages_id_seq OWNER TO postgres;
 
 --
 -- TOC entry 3418 (class 0 OID 0)
@@ -230,7 +230,7 @@ CREATE TABLE public.modeles (
 );
 
 
-ALTER TABLE public.modeles OWNER TO "user";
+ALTER TABLE public.modeles OWNER TO postgres;
 
 --
 -- TOC entry 223 (class 1259 OID 18211)
@@ -244,7 +244,7 @@ CREATE TABLE public.modeles_files (
 );
 
 
-ALTER TABLE public.modeles_files OWNER TO "user";
+ALTER TABLE public.modeles_files OWNER TO postgres;
 
 --
 -- TOC entry 3239 (class 2604 OID 18177)
@@ -852,6 +852,17 @@ CREATE INDEX idx_75ea56e0fb7336f0 ON public.messenger_messages USING btree (queu
 --
 
 CREATE TRIGGER notify_trigger AFTER INSERT OR UPDATE ON public.messenger_messages FOR EACH ROW EXECUTE FUNCTION public.notify_messenger_messages();
+
+--
+-- Performance indexes for the /carousel query.
+-- Without them PostgreSQL has to scan modeles_files for every galaxy and
+-- every file lookup.
+--
+
+CREATE INDEX IF NOT EXISTS idx_galaxy_modele ON public.galaxy USING btree (modele);
+CREATE INDEX IF NOT EXISTS idx_galaxy_sort ON public.galaxy USING btree (sort);
+CREATE INDEX IF NOT EXISTS idx_modeles_files_modeles_id ON public.modeles_files USING btree (modeles_id);
+CREATE INDEX IF NOT EXISTS idx_modeles_files_directus_files_id ON public.modeles_files USING btree (directus_files_id);
 
 
 -- Completed on 2025-02-02 18:06:39 CET
