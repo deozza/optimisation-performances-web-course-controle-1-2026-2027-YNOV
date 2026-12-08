@@ -235,6 +235,31 @@ Avec 164 lignes, la requête reste rapide (0,055 ms). Mais le coût de ce parcou
 
 Les images doivent être redimensionnées à une taille proche de leur taille d'affichage, au lieu d'envoyer les fichiers d'origine de plusieurs milliers de pixels. Chaque image a besoin de deux versions : une pour l'image principale (640 px de haut) et une beaucoup plus petite pour les miniatures (56 px de haut).
 
+**Mise en œuvre :**
+
+- `bin/resize-images.sh` : script qui génère, avec ImageMagick, deux versions réduites de chaque image de `assets/img/`, au format **WebP** (plus léger que le JPEG à qualité visuelle égale) :
+  - `assets/img/grand/` : plus grand côté limité à **1 280 px** (l'image est affichée sur 640 px de haut ; le double permet un affichage net sur les écrans haute densité) ;
+  - `assets/img/miniature/` : plus grand côté limité à **200 px**.
+
+  Le script applique la rotation EXIF, supprime les métadonnées inutiles (EXIF, XMP) mais conserve le profil de couleurs, et n'agrandit jamais une image plus petite que la cible. Les originaux ne sont pas modifiés.
+- `templates/carousel/index.html.twig` : les images principales pointent vers `img/grand/`, les miniatures vers `img/miniature/`.
+
+ImageMagick n'étant pas présent dans l'image Docker du projet, il a été installé dans le conteneur (commande indiquée en tête du script). Les images générées sont versionnées avec Git, comme les originaux : le site n'a pas besoin d'ImageMagick pour fonctionner, seulement pour régénérer les images.
+
+**Vérification :** comparaison visuelle d'une image d'origine et de sa version réduite (couleurs et orientation identiques), et contrôle que les 121 images de la page répondent bien (code HTTP 200, type `image/webp`).
+
+**Résultat :**
+
+| Mesure | Avant | Après |
+| ------ | ----- | ----- |
+| Poids des 121 images de la page | 736 Mo | **1,8 Mo** |
+| Première image (élément du LCP) | 1,87 Mo (3 729 × 5 612 px) | **52 Ko** (851 × 1 280 px) |
+| Image la plus lourde de la page | 19,29 Mo | **212 Ko** |
+
+La note de performance Lighthouse (mobile) passe à **99 / 100** (71 après le lazy loading, 42 au départ).
+
+![Lighthouse après la réduction des images](assets/rendu/apres-images-lighthouse-notes.png)
+
 ### Solution 2 : charger les images seulement quand elles deviennent visibles (`loading="lazy"`)
 
 L'attribut HTML `loading="lazy"` sur les balises `<img>` indique au navigateur de ne télécharger une image que lorsque l'utilisateur fait défiler la page jusqu'à elle. Au premier affichage, seules les images visibles à l'écran sont téléchargées.
