@@ -16,28 +16,43 @@ class GalaxyRepository extends ServiceEntityRepository
         parent::__construct($registry, Galaxy::class);
     }
 
-    //    /**
-    //     * @return Galaxy[] Returns an array of Galaxy objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('g.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    /**
+     * Récupère en UNE seule requête SQL toutes les galaxies publiées
+     * avec les noms de fichiers de leurs images.
+     *
+     * Avant : 1 + 21 + 21 + 164 = 207 requêtes (problème N+1).
+     *
+     * @return list<array{title: string, description: string, files: list<string>}>
+     */
+    public function findCarouselItems(): array
+    {
+        $sql = <<<'SQL'
+            SELECT g.id, g.title, g.description, df.filename_disk
+            FROM galaxy g
+            LEFT JOIN modeles_files mf ON mf.modeles_id = g.modele
+            LEFT JOIN directus_files df ON df.id = mf.directus_files_id
+            WHERE g.status = 'published'
+            ORDER BY g.sort ASC NULLS LAST, g.id, mf.ctid
+        SQL;
 
-    //    public function findOneBySomeField($value): ?Galaxy
-    //    {
-    //        return $this->createQueryBuilder('g')
-    //            ->andWhere('g.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative($sql);
+
+        $carousel = [];
+        foreach ($rows as $row) {
+            $id = $row['id'];
+            $carousel[$id] ??= [
+                'title' => $row['title'],
+                'description' => $row['description'],
+                'files' => [],
+            ];
+
+            if ($row['filename_disk'] !== null) {
+                // On ne garde que le nom sans extension : les versions
+                // optimisées sont nommées {nom}-thumb.webp / -800.webp / -1600.webp
+                $carousel[$id]['files'][] = pathinfo($row['filename_disk'], PATHINFO_FILENAME);
+            }
+        }
+
+        return array_values($carousel);
+    }
 }
