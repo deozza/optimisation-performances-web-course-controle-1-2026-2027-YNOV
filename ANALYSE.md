@@ -460,6 +460,16 @@ Le poids transféré à l'ouverture combine deux effets : le lazy loading (seule
 
 ### Pistes d'amélioration futures
 
-<!-- Ce qui pourrait encore être fait (hors code, infrastructure, etc.) -->
+**Le cache navigateur.** Les mesures ont été faites cache désactivé, pour simuler une première visite. Lors des visites suivantes, le navigateur peut réutiliser les images déjà téléchargées au lieu de les redemander au serveur. AssetMapper ajoute une empreinte au nom de chaque fichier (par exemple `e96189ba-….JPG-8_ZzhzW.webp`) : quand une image change, son nom change aussi. Les fichiers peuvent donc être mis en cache très longtemps sans risque de servir une version périmée. En développement, Symfony envoie déjà l'en-tête `Cache-Control: immutable, max-age=604800, public` (7 jours). En production, le serveur web (Nginx ou Apache) devra envoyer un en-tête équivalent, idéalement sur un an (`max-age=31536000, immutable`).
 
-- Index sur `modeles_files.modeles_id` : à ajouter si le catalogue dépasse quelques milliers de lignes et si `EXPLAIN ANALYZE` montre un gain (voir solution 5).
+**Un CDN** (*Content Delivery Network*). Un CDN copie les fichiers statiques (images, CSS) sur des serveurs répartis dans le monde, et chaque visiteur les reçoit depuis le serveur le plus proche de chez lui. Cela réduit le temps de trajet des requêtes, donc le temps de chargement, surtout pour les visiteurs éloignés du serveur principal. Le CDN soulage aussi le serveur de l'application, qui n'a plus à envoyer les images lui-même.
+
+**Le mode production de Symfony.** Toutes les mesures ont été faites en mode développement (`APP_ENV=dev`), qui ajoute des traitements utiles au développeur mais coûteux :
+
+- la barre de débogage et le Profiler collectent des informations à chaque requête (une requête supplémentaire vers `/_wdt` et son CSS) ;
+- l'en-tête `X-Robots-Tag: noindex`, qui interdit l'indexation par les moteurs de recherche, et les liens non explorables de la barre de débogage font perdre des points SEO à Lighthouse ;
+- le code n'est pas optimisé : en production, Symfony met en cache sa configuration et les templates Twig compilés.
+
+En production (`APP_ENV=prod`), il faudra aussi lancer `php bin/console asset-map:compile`, qui copie les fichiers dans `public/assets/` pour qu'ils soient envoyés directement par le serveur web, sans passer par PHP. Le temps serveur et la note SEO devraient encore s'améliorer, mais ils seront à mesurer à nouveau dans cet environnement.
+
+**L'index sur `modeles_files.modeles_id`.** Écarté aujourd'hui faute de gain mesurable (voir solution 5), il serait à ajouter si le catalogue dépasse quelques milliers de lignes et si `EXPLAIN ANALYZE` montre alors un gain.
