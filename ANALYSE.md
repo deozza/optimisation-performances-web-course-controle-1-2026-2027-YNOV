@@ -331,6 +331,43 @@ Passer par une migration plutôt que de créer l'index à la main dans la base p
 
 Une fois l'index créé, `EXPLAIN ANALYZE` doit montrer que PostgreSQL utilise l'index (`Index Scan`) au lieu de parcourir toute la table (`Seq Scan`). Avec seulement 164 lignes, PostgreSQL peut toutefois continuer à préférer le parcours complet, plus rapide sur une si petite table : l'index devient utile quand le catalogue grandit.
 
+**Mise en œuvre :**
+
+- `src/Entity/ModelesFiles.php` : ajout de `#[ORM\Index(name: 'idx_modeles_files_modeles_id', columns: ['modeles_id'])]` ;
+- `migrations/Version20261208095530.php` : migration générée par `make:migration`, qui exécute `CREATE INDEX idx_modeles_files_modeles_id ON modeles_files (modeles_id)`. La méthode `down()` générée contenait aussi `CREATE SCHEMA public` (bug connu de Doctrine avec PostgreSQL), qui aurait fait échouer une annulation de la migration : cette ligne a été retirée.
+
+**Résultat :**
+
+L'index existe bien dans la base :
+
+```
+          indexname           |                                          indexdef
+------------------------------+--------------------------------------------------------------------------------------------
+ modeles_files_pkey           | CREATE UNIQUE INDEX modeles_files_pkey ON public.modeles_files USING btree (id)
+ idx_modeles_files_modeles_id | CREATE INDEX idx_modeles_files_modeles_id ON public.modeles_files USING btree (modeles_id)
+```
+
+Comme prévu, sur 164 lignes, PostgreSQL **continue de choisir le parcours complet** : son estimation du coût est plus basse (5,05 contre 7,29 avec l'index), car toute la table tient dans 3 pages mémoire.
+
+```
+Seq Scan on modeles_files  (cost=0.00..5.05 rows=7 width=77) (actual time=0.017..0.020 rows=7.00 loops=1)
+  Filter: ((modeles_id)::text = '10977d37-82b3-405a-8ca8-6f6255b28d3c'::text)
+  Rows Removed by Filter: 157
+Execution Time: 0.028 ms
+```
+
+Pour vérifier que l'index est utilisable, le parcours complet peut être désactivé temporairement (`SET enable_seqscan = off`) : PostgreSQL passe alors par l'index.
+
+```
+Bitmap Heap Scan on modeles_files  (cost=4.20..7.29 rows=7 width=77) (actual time=0.057..0.058 rows=7.00 loops=1)
+  Recheck Cond: ((modeles_id)::text = '10977d37-82b3-405a-8ca8-6f6255b28d3c'::text)
+  ->  Bitmap Index Scan on idx_modeles_files_modeles_id  (cost=0.00..4.20 rows=7 width=0) (actual time=0.047..0.048 rows=7.00 loops=1)
+        Index Cond: ((modeles_id)::text = '10977d37-82b3-405a-8ca8-6f6255b28d3c'::text)
+Execution Time: 0.073 ms
+```
+
+Le gain est donc **nul aujourd'hui**, mais l'index est en place : PostgreSQL l'utilisera automatiquement dès que la table sera assez grande pour qu'un parcours complet devienne plus coûteux. Cette correction est une précaution pour la montée en charge, pas une source de gain immédiat.
+
 ## 5. Conclusion
 
 ### Mesures après corrections

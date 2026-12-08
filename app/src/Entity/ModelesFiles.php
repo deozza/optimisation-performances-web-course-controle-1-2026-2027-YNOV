@@ -6,6 +6,8 @@ use App\Repository\ModelesFilesRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ModelesFilesRepository::class)]
+// Index sur modeles_id : la page /carousel recherche les fichiers d'un modèle par cette colonne
+#[ORM\Index(name: 'idx_modeles_files_modeles_id', columns: ['modeles_id'])]
 class ModelesFiles
 {
     #[ORM\Id]
