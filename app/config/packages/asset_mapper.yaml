@@ -3,6 +3,11 @@ framework:
         # The paths to make available to the asset mapper.
         paths:
             - assets/
+        # Les photos originales (918 Mo) ne sont plus utilisées par les pages : les versions
+        # optimisées sont générées dans public/img par la commande app:optimize-images.
+        # On les exclut pour qu'AssetMapper ne les lise plus et ne les copie pas en production.
+        excluded_patterns:
+            - '*/assets/img/*'
         missing_import_mode: strict
 
 when@prod:

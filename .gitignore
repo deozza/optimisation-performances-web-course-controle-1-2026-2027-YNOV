@@ -10,6 +10,11 @@ app/var/log
 app/vendor/
 ###< symfony/framework-bundle ###
 
+###> symfonycasts/tailwind-bundle ###
+# Exécutable Tailwind (43 Mo) téléchargé par « tailwind:build » : à ne pas versionner
+app/var/tailwind/v*/
+###< symfonycasts/tailwind-bundle ###
+
 ###> phpunit/phpunit ###
 app/phpunit.xml
 app/.phpunit.result.cache
