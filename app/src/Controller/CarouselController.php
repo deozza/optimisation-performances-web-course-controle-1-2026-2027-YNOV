@@ -9,37 +9,38 @@ use App\Repository\ModelesRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpKernel\Attribute\Cache;
 
 final class CarouselController extends AbstractController
 {
     #[Route('/carousel', name: 'app_carousel')]
-    public function index(GalaxyRepository $galaxyRepository, ModelesRepository $modelesRepository, ModelesFilesRepository $modelesFilesRepository, DirectusFilesRepository $directusFilesRepository): Response
+    #[Cache(public: true, maxage: 3600, smaxage: 3600)]
+    public function index(GalaxyRepository $galaxyRepository): Response
     {
-        $galaxies = $galaxyRepository->findAll();
+        // On récupère toutes les données en UNE SEULE requête SQL
+        $rows = $galaxyRepository->findCarouselData();
+
+        // On regroupe les images par "titre" (pour reconstruire le carousel)
         $carousel = [];
-
-        foreach($galaxies as $galaxy) {
-            $carouselItem = [
-                'title' => $galaxy->getTitle(),
-                'description' => $galaxy->getDescription(),
-            ];
+        foreach ($rows as $row) {
+            $title = $row['title'];
             
-            $modele = $modelesRepository->find($galaxy->getModele());
-            $modelesFiles = $modelesFilesRepository->findBy([
-                'modeles_id' => $modele->getId()
-            ]);
-            $files = [];
-
-            foreach($modelesFiles as $modelesFile) {
-                $file = $directusFilesRepository->find($modelesFile->getDirectusFilesId());
-                $files[] = $file;
+            if (!isset($carousel[$title])) {
+                $carousel[$title] = [
+                    'title' => $title,
+                    'description' => $row['description'],
+                    'files' => []
+                ];
             }
-            $carouselItem['files'] = $files;
-            $carousel[] = $carouselItem;
+            
+            // On ajoute le fichier s'il existe
+            if ($row['filename_disk']) {
+                $carousel[$title]['files'][] = ['filename_disk' => $row['filename_disk']];
+            }
         }
-        
+
         return $this->render('carousel/index.html.twig', [
-            'carousel' => $carousel
+            'carousel' => array_values($carousel) // On transforme le tableau associatif en tableau indexé
         ]);
     }
 }

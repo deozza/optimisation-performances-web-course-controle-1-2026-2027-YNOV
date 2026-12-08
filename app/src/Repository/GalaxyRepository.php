@@ -16,6 +16,26 @@ class GalaxyRepository extends ServiceEntityRepository
         parent::__construct($registry, Galaxy::class);
     }
 
+    public function findCarouselData(): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+
+        $sql = '
+            SELECT 
+                g.title, 
+                g.description, 
+                df.filename_disk
+            FROM galaxy g
+            LEFT JOIN modeles m ON g.modele = m.id
+            LEFT JOIN modeles_files mf ON m.id = mf.modeles_id
+            LEFT JOIN directus_files df ON mf.directus_files_id = df.id
+            ORDER BY g.id, mf.id
+        ';
+
+        $stmt = $conn->executeQuery($sql);
+        return $stmt->fetchAllAssociative();
+    }
+
     //    /**
     //     * @return Galaxy[] Returns an array of Galaxy objects
     //     */
