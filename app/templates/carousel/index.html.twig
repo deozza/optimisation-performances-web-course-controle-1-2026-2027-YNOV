@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarouselController!{% endblock %}
+{% block title %}La Galaxie Boissières - Guitares sur mesure{% endblock %}
 
 {% block body %}
 
@@ -10,23 +10,34 @@
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
 	{% for item in carousel %}
-	<section class="flex flex-row items-center justify-between w-full">
-		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
+	{# seule la toute première image est visible à l'ouverture de la page : elle est chargée en priorité, les autres en différé #}
+	{% set is_first = loop.first %}
+	<section class="flex flex-col md:flex-row items-center justify-between w-full gap-6">
+		<div class="flex flex-col items-center justify-center space-y-6 w-full md:w-5/12">
 			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
 			{{item.description | raw}}
 		</div>
-		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
-			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+		{% if item.files is not empty %}
+		<div class="flex flex-col items-center justify-center w-full md:w-5/12 space-y-6">
+			{% set main = item.files[0] %}
+			<img src="{{asset('img/' ~ main.filename_disk)}}"
+				alt="{{item.name}}"
+				width="{{main.width}}" height="{{main.height}}"
+				{% if is_first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+				decoding="async"
+				class="w-full h-[400px] md:h-[640px] object-cover">
 
 			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
+				{% for file in item.files|slice(1) %}
+					<img src="{{asset('img/thumbs/' ~ file.filename_disk)}}"
+						alt="{{item.name}} - photo {{loop.index + 1}}"
+						width="{{file.width}}" height="{{file.height}}"
+						loading="lazy" decoding="async"
+						class="w-full max-h-14 object-cover">
+				{% endfor %}
 			</div>
 		</div>
+		{% endif %}
 	</section>
 	{% endfor %}
 </div>
