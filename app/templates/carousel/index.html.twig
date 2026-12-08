@@ -3,32 +3,30 @@
 {% block title %}Hello CarouselController!{% endblock %}
 
 {% block body %}
-
 <div class="flex flex-col items-center space-y-12 w-11/12">
 	<section class="flex flex-col items-center justify-center w-11/12 space-y-6">
 		<h1 class="text-5xl text-center">Bienvenue dans la Galaxie Boissières</h1>
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
+	{% set firstImagePending = true %}
 	{% for item in carousel %}
-	<section class="flex flex-row items-center justify-between w-full">
-		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
-			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
-			{{item.description | raw}}
-		</div>
-		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
-			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
-
-			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
+		<section class="flex flex-row items-center justify-between w-full">
+			<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
+				<h2 class="text-4xl uppercase">{{ item.title | raw }}</h2>
+				{{ item.description | raw }}
 			</div>
-		</div>
-	</section>
+			<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
+				{% if item.images is not empty %}
+					<img src="{{ asset(item.images[0]) }}" loading="{{ firstImagePending ? 'eager' : 'lazy' }}" class="w-full h-[640px] object-cover">
+					{% set firstImagePending = false %}
+				{% endif %}
+				<div class="flex flex-row items-center justify-center space-x-6">
+					{% for image in item.images | slice(1) %}
+						<img src="{{ asset(image) }}" loading="lazy" class="w-full max-h-14 object-cover">
+					{% endfor %}
+				</div>
+			</div>
+		</section>
 	{% endfor %}
 </div>
-
 {% endblock %}
