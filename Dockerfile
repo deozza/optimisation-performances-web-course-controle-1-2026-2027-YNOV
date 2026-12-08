@@ -2,7 +2,8 @@ FROM php:8.4-apache
 
 # PHP
 RUN apt-get update -y && apt-get upgrade -y
-RUN apt-get install -y zlib1g-dev libwebp-dev libpng-dev && docker-php-ext-install gd
+RUN apt-get install -y zlib1g-dev libwebp-dev libpng-dev libjpeg62-turbo-dev
+RUN docker-php-ext-configure gd --with-jpeg --with-webp && docker-php-ext-install gd exif
 RUN apt-get install libzip-dev -y && docker-php-ext-install zip
 RUN apt-get install libpq-dev -y
 RUN docker-php-ext-install pdo pdo_pgsql

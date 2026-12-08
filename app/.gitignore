@@ -1,5 +1,6 @@
 
 ###> symfony/asset-mapper ###
 /public/assets/
+/public/generated-images/
 /assets/vendor/
 ###< symfony/asset-mapper ###

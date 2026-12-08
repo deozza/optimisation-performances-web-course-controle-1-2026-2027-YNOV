@@ -17,12 +17,22 @@
 		</div>
 		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
 			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+			<img
+				src="{{ asset('generated-images/' ~ item.files[0].filename_disk ~ '.display.webp') }}"
+				class="w-full h-[640px] object-cover"
+				loading="{{ loop.first ? 'eager' : 'lazy' }}"
+				fetchpriority="{{ loop.first ? 'high' : 'auto' }}"
+			>
 
 			<div class="flex flex-row items-center justify-center space-x-6">
 				{% for file in item.files %}
 					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
+						<img
+							src="{{ asset('generated-images/' ~ file.filename_disk ~ '.thumbnail.webp') }}"
+							class="w-full max-h-14 object-cover"
+							loading="lazy"
+							decoding="async"
+						>
 					{% endif%}
 				{% endfor%}
 			</div>
