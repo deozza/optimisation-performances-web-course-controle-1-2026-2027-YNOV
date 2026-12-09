@@ -17,15 +17,16 @@
 		</div>
 		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
 			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+			{% if item.files|length > 0 %}
+			<img src="{{ asset('optimized/' ~ item.files[0] ~ '-lg.webp') }}" width="1000" height="667" alt="{{ item.title|striptags }}" class="w-full h-[640px] object-cover"
+				{% if loop.first %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
 
 			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
+				{% for file in item.files|slice(1) %}
+					<img src="{{ asset('optimized/' ~ file ~ '-thumb.webp') }}" width="160" height="107" alt="" loading="lazy" decoding="async" class="w-full max-h-14 object-cover">
+				{% endfor %}
 			</div>
+			{% endif %}
 		</div>
 	</section>
 	{% endfor %}
