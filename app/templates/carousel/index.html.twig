@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello CarouselController!{% endblock %}
+{% block title %}La Galaxie Boissières{% endblock %}
 
 {% block body %}
 
@@ -10,21 +10,32 @@
 		<h2 class="text-xl text-center">Ici gravitent les guitares Boissières qui ont changé d'orbite</h2>
 	</section>
 	{% for item in carousel %}
-	<section class="flex flex-row items-center justify-between w-full">
-		<div class="flex flex-col items-center justify-center space-y-6 w-5/12">
+	<section class="flex flex-col md:flex-row items-center justify-between w-full gap-6">
+		<div class="flex flex-col items-center justify-center space-y-6 w-full md:w-5/12">
 			<h2 class="text-4xl uppercase">{{item.title | raw}}</h2>
 			{{item.description | raw}}
 		</div>
-		<div class="flex flex-col items-center justify-center w-5/12 space-y-6">
-			
-			<img src="{{asset('img/' ~ item.files[0].filename_disk)}}" class="w-full h-[640px] object-cover">
+		<div class="flex flex-col items-center justify-center w-full md:w-5/12 space-y-6">
+			{% set main = item.images|first %}
+			{# Fichiers statiques de public/ : pas besoin d'asset(), qui interroge AssetMapper à chaque appel #}
+			{# Seule la première image de la page est chargée en priorité, les autres au défilement #}
+			<img src="/img/640/{{ main }}.webp"
+				srcset="/img/640/{{ main }}.webp 640w, /img/1280/{{ main }}.webp 1280w"
+				sizes="(min-width: 768px) 40vw, 92vw"
+				width="640" height="640"
+				{% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+				decoding="async"
+				alt="{{ item.title|striptags }}"
+				class="w-full h-[640px] object-cover">
 
-			<div class="flex flex-row items-center justify-center space-x-6">
-				{% for file in item.files %}
-					{% if loop.index0 != 0 %}
-						<img src="{{asset('img/' ~ file.filename_disk)}}" class="w-full max-h-14 object-cover">
-					{% endif%}
-				{% endfor%}
+			<div class="flex flex-row items-center justify-center w-full space-x-6">
+				{% for image in item.images|slice(1) %}
+					<img src="/img/320/{{ image }}.webp"
+						width="320" height="56"
+						loading="lazy" decoding="async"
+						alt="{{ item.title|striptags }}, vue {{ loop.index + 1 }}"
+						class="w-full min-w-0 h-14 object-cover">
+				{% endfor %}
 			</div>
 		</div>
 	</section>

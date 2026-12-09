@@ -2,44 +2,38 @@
 
 namespace App\Controller;
 
-use App\Repository\DirectusFilesRepository;
-use App\Repository\GalaxyRepository;
-use App\Repository\ModelesFilesRepository;
-use App\Repository\ModelesRepository;
+use App\Repository\CarouselRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 final class CarouselController extends AbstractController
 {
+    private const CACHE_TTL = 3600;
+
     #[Route('/carousel', name: 'app_carousel')]
-    public function index(GalaxyRepository $galaxyRepository, ModelesRepository $modelesRepository, ModelesFilesRepository $modelesFilesRepository, DirectusFilesRepository $directusFilesRepository): Response
+    public function index(Request $request, CarouselRepository $carouselRepository, CacheInterface $cache): Response
     {
-        $galaxies = $galaxyRepository->findAll();
-        $carousel = [];
+        // La base n'est interrogée qu'une fois par heure
+        $carousel = $cache->get('carousel', function (ItemInterface $item) use ($carouselRepository): array {
+            $item->expiresAfter(self::CACHE_TTL);
 
-        foreach($galaxies as $galaxy) {
-            $carouselItem = [
-                'title' => $galaxy->getTitle(),
-                'description' => $galaxy->getDescription(),
-            ];
-            
-            $modele = $modelesRepository->find($galaxy->getModele());
-            $modelesFiles = $modelesFilesRepository->findBy([
-                'modeles_id' => $modele->getId()
-            ]);
-            $files = [];
+            return $carouselRepository->findCarousel();
+        });
 
-            foreach($modelesFiles as $modelesFile) {
-                $file = $directusFilesRepository->find($modelesFile->getDirectusFilesId());
-                $files[] = $file;
-            }
-            $carouselItem['files'] = $files;
-            $carousel[] = $carouselItem;
-        }
-        
-        return $this->render('carousel/index.html.twig', [
-            'carousel' => $carousel
+        $response = $this->render('carousel/index.html.twig', [
+            'carousel' => $carousel,
         ]);
+
+        // Cache HTTP : 5 minutes, puis revalidation avec l'ETag (réponse 304 sans contenu)
+        $response->setPublic();
+        $response->setMaxAge(300);
+        $response->setEtag(hash('xxh128', $response->getContent()));
+        $response->isNotModified($request);
+
+        return $response;
     }
 }
