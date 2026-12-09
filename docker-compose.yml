@@ -9,6 +9,9 @@ services:
                - ./logs:/var/log/apache2/
           ports:
                - 8888:8000
+          environment:
+               APP_ENV: prod
+               APP_DEBUG: 0
      postgres:
           container_name: postgres
           image: postgres

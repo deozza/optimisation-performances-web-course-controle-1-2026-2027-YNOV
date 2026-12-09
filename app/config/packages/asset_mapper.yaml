@@ -4,6 +4,9 @@ framework:
         paths:
             - assets/
         missing_import_mode: strict
+        # Les originaux (918 Mo) ne sont jamais servis : seules les variantes WebP de assets/optimized/ le sont
+        excluded_patterns:
+            - '*/assets/img/*'
 
 when@prod:
     framework:
